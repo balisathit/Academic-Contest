@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>คิวประกาศผล · สัปดาห์วิทยาศาสตร์ 2569</title>
+
+<script src="config.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0F1E3A; --muted:#52627A; --muted2:#3C4A63; --line:#D6DEEA; --track:#E4EAF2; --chip:#E9EEF5;
+    --bg:#F3F6FA; --dot:#D3DCE8; --white:#FFFFFF;
+    --cyan:#7CCFE6; --cyan-soft:#E2F1F8; --row-sel:#EAF4FB; --mint:#9FDDCB; --amber:#F6C59D; --amber-soft:#FCEBDD;
+    --blue:#AFC8F2; --indigo:#C9D1F2; --gold:#F2C14E; --gold-soft:#FBF1D3; --silver:#D5DCE6; --bronze:#E3A779; --danger:#B42318;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:'Mali',system-ui,sans-serif;color:var(--ink);background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.3px,transparent 1.3px);background-size:22px 22px;min-height:100vh;font-size:16px;line-height:1.5}
+  h1,h2,h3,.display{font-family:'Mitr',sans-serif;font-weight:600;margin:0;line-height:1.25}
+  a{color:var(--ink)}
+  .wrap{max-width:1180px;margin:0 auto;padding:20px 24px 48px}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .between{justify-content:space-between}
+  .stack{display:flex;flex-direction:column;gap:14px}
+  .grow{flex:1 1 auto;min-width:0}
+  .muted{color:var(--muted)}
+  .small{font-size:14px}
+  .hidden{display:none !important}
+  .card{background:var(--white);border:2.5px solid var(--ink);border-radius:28px;box-shadow:0 5px 0 var(--ink);padding:20px 22px}
+  .soft{background:var(--white);border:2px solid var(--line);border-radius:26px;padding:18px 22px}
+  .tile{background:var(--bg);border:2px solid var(--line);border-radius:18px;padding:12px 16px}
+  .head-strip{margin:-20px -22px 16px;padding:18px 22px;background:var(--cyan-soft);border-bottom:2.5px solid var(--ink);border-radius:26px 26px 0 0}
+  .btn{font-family:inherit;font-size:15px;font-weight:700;min-height:46px;padding:8px 20px;border-radius:999px;border:2.5px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn-primary{background:var(--ink);color:#fff}
+  .btn-accent{background:var(--cyan);box-shadow:0 4px 0 var(--ink)}
+  .btn-danger{color:var(--danger);border-width:2px}
+  .btn-sm{min-height:40px;padding:6px 14px;font-size:14px}
+  .btn-icon{width:48px;height:48px;padding:0;border-radius:50%;box-shadow:0 4px 0 var(--ink)}
+  .seg{display:inline-flex;gap:6px;padding:5px;border-radius:999px;background:var(--track);border:2.5px solid var(--ink);flex-wrap:wrap}
+  .seg button{font-family:inherit;font-size:15px;font-weight:700;min-height:44px;padding:8px 18px;border-radius:999px;border:2.5px solid transparent;background:transparent;color:var(--muted);cursor:pointer}
+  .seg button.on{border-color:var(--ink);background:var(--cyan);color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+  .chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 12px;border-radius:999px;background:var(--chip);color:var(--muted2);white-space:nowrap}
+  .chip.b{border:2px solid var(--ink);color:var(--ink)}
+  .lv-P{background:var(--mint)} .lv-L{background:var(--blue)} .lv-U{background:var(--amber)}
+  .st-ok{background:var(--mint);border:2px solid var(--ink);color:var(--ink)}
+  .st-wait{background:var(--cyan);border:2px solid var(--ink);color:var(--ink)}
+  .st-live{background:var(--blue);border:2px solid var(--ink);color:var(--ink)}
+  .st-warn{background:var(--amber);border:2px solid var(--ink);color:var(--ink)}
+  .medal{display:inline-block;font-size:13px;font-weight:700;padding:2px 10px;border-radius:999px;border:2px solid var(--ink);white-space:nowrap}
+  .m-ทอง{background:var(--gold)} .m-เงิน{background:var(--silver)} .m-ทองแดง{background:var(--bronze)} .m-เข้าร่วม{background:var(--chip)}
+  .num{display:inline-flex;align-items:center;justify-content:center;width:42px;height:42px;flex:none;border-radius:14px;background:var(--cyan-soft);border:2px solid var(--ink);font-family:'Mitr',sans-serif;font-weight:600}
+  label{font-weight:700;font-size:15px;display:block;margin-bottom:6px}
+  input,select,textarea{font-family:inherit;font-size:16px;width:100%;min-height:48px;padding:10px 14px;border-radius:16px;border:2px solid var(--ink);background:var(--bg);color:var(--ink)}
+  /* ฟอนต์ Mali สูง: วรรณยุกต์ชั้นที่ 3 (เช่น ไม้โทบนสระ ใน "ชั้น") ถูกตัดถ้าช่องเตี้ย */
+  input,select,textarea{line-height:1.9;padding-top:7px;padding-bottom:7px;min-height:52px}
+  input[type=file]{border-style:dashed;border-color:var(--line)}
+  input[type=checkbox]{width:22px;height:22px;min-height:0}
+  .field{display:flex;flex-direction:column}
+  .alert{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--ink);border-radius:18px;padding:12px 14px;font-size:15px;background:var(--amber-soft)}
+  .alert.ok{background:#DDF3EC}
+  .list-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 22px;border-top:2px dashed var(--track)}
+  .list-row.sel{background:var(--row-sel)}
+  table.t{width:100%;border-collapse:collapse;font-size:15px}
+  table.t th{text-align:left;color:var(--muted);font-weight:600;font-size:14px;padding:8px 10px}
+  table.t td{padding:10px;border-top:2px dashed var(--track);vertical-align:middle}
+  .scroll-x{overflow-x:auto}
+  .bar{height:14px;border-radius:999px;background:var(--chip);border:2px solid var(--ink);overflow:hidden}
+  .bar>i{display:block;height:100%;background:var(--cyan)}
+  .bar.full>i{background:var(--mint)}
+  .topbar{max-width:1180px;margin:0 auto;padding:20px 24px 0;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+  .logo{width:52px;height:52px;border-radius:50%;background:var(--cyan);border:2.5px solid var(--ink);box-shadow:0 4px 0 var(--ink);display:flex;align-items:center;justify-content:center;flex:none}
+  .pill-user{display:inline-flex;align-items:center;gap:8px;font-size:15px;font-weight:700;padding:7px 16px;border-radius:999px;background:var(--blue);border:2px solid var(--ink)}
+  .login{max-width:420px;margin:60px auto}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;max-width:92vw;padding:12px 20px;border-radius:999px;border:2.5px solid var(--ink);background:var(--white);box-shadow:0 4px 0 var(--ink);font-weight:700;display:none}
+  #toast.err{background:var(--amber-soft);color:var(--danger)}
+  .overlay{position:fixed;inset:0;background:rgba(15,30,58,.45);display:flex;align-items:center;justify-content:center;padding:16px;z-index:40}
+  .overlay .card{max-width:560px;width:100%;max-height:92vh;overflow:auto}
+  .spin{display:inline-block;width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:sp 0.8s linear infinite}
+  @keyframes sp{to{transform:rotate(360deg)}}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+  @media (max-width:760px){.grid3,.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}.wrap{padding:16px 14px 40px}.topbar{padding:16px 14px 0}}
+  @media (max-width:460px){.grid2,.grid3,.grid4{grid-template-columns:minmax(0,1fr)}}
+  @media print{body{background:#fff}.noprint{display:none !important}.card,.soft{box-shadow:none}}
+  #printArea{display:none}
+  body.printing{background:#fff}
+  body.printing > *:not(#printArea){display:none !important}
+  body.printing #printArea{display:block;color:#000;font-family:'Mali',sans-serif}
+  #printArea h2{font-family:'Mitr';font-size:20px;margin:0 0 4px}
+  #printArea table{width:100%;border-collapse:collapse;font-size:14px}
+  #printArea th,#printArea td{border:1px solid #444;padding:6px 8px;text-align:left;vertical-align:top}
+  #printArea .labels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  #printArea .label{border:2px dashed #444;border-radius:10px;padding:14px 8px;text-align:center;break-inside:avoid}
+  #printArea .label b{display:block;font-family:'Mitr';font-size:34px;letter-spacing:1px}
+  @page{margin:12mm}
+  /* หน้าจอโหลดตามปุ่มที่กด (4 ธ.ค. 2569) */
+  .btn.is-busy{opacity:1 !important;cursor:progress}
+  .btn.is-busy .spin{width:16px;height:16px;border-width:2.5px}
+  .btn-primary.is-busy .spin{border-color:rgba(255,255,255,.35);border-top-color:#fff}
+  .ld{display:flex;align-items:center;gap:16px}
+  .ld-f{flex:none;width:64px;height:64px;border-radius:20px;border:2.5px solid var(--ink);background:var(--white);box-shadow:0 4px 0 var(--ink);display:flex;align-items:center;justify-content:center;--tone:var(--cyan)}
+  .ld-f svg{width:44px;height:44px;overflow:visible}
+  .ld-f .liq{fill:var(--tone)}
+  .ld-f .bub{fill:var(--white);stroke:var(--ink);stroke-width:1.4;animation:bub 1.6s ease-in infinite;opacity:0}
+  .ld-f .bub.b2{animation-delay:.5s}.ld-f .bub.b3{animation-delay:1s}
+  .ld-f .liq{animation:slosh 2.4s ease-in-out infinite;transform-origin:12px 18px}
+  @keyframes bub{0%{transform:translateY(0);opacity:0}20%{opacity:1}100%{transform:translateY(-11px);opacity:0}}
+  @keyframes slosh{0%,100%{transform:skewY(0)}50%{transform:skewY(-4deg)}}
+  .ld-t{font-family:'Mitr',sans-serif;font-weight:600;font-size:19px;line-height:1.3}
+  .ld-s{color:var(--muted);font-size:14px;margin-top:2px}
+  .ld-bar{margin-top:10px;height:8px;border-radius:999px;background:var(--track);border:2px solid var(--ink);overflow:hidden;position:relative;max-width:260px}
+  .ld-bar i{position:absolute;top:0;bottom:0;left:-40%;width:40%;border-radius:999px;background:var(--tone,var(--cyan));animation:ldbar 1.2s ease-in-out infinite}
+  @keyframes ldbar{to{left:100%}}
+  .ld.t-ok .ld-f,.ld.t-ok .ld-bar{--tone:var(--mint)} .ld.t-warn .ld-f,.ld.t-warn .ld-bar{--tone:var(--amber)}
+  .ld.t-load .ld-f,.ld.t-load .ld-bar{--tone:var(--blue)} .ld.t-calc .ld-f,.ld.t-calc .ld-bar{--tone:var(--indigo)}
+  .ld.t-save .ld-bar{--tone:var(--cyan)}
+  #ldOv{position:fixed;inset:0;z-index:45;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(243,246,250,.72);backdrop-filter:blur(2px);animation:ldin .18s ease-out}
+  #ldOv .card{max-width:440px;width:100%}
+  @keyframes ldin{from{opacity:0}to{opacity:1}}
+  .ld-page{max-width:520px;margin:48px auto}
+  @media (prefers-reduced-motion:reduce){.ld-f .bub,.ld-f .liq,.ld-bar i,#ldOv{animation:none}.ld-f .bub{opacity:1}.ld-bar i{left:30%}}
+</style>
+<script>
+  var APP = {
+    tokenKey: 'tok',
+    persist: false, /* true = จำการเข้าระบบข้ามแท็บในเบราว์เซอร์เดียวกัน (localStorage) จนกว่าจะกดออกหรือหมดเวลา 6 ชม. */
+    store: function(){ try{ return this.persist ? localStorage : sessionStorage; }catch(e){ return null; } },
+    get token(){ var st = this.store(); try{ return (st && st.getItem(this.tokenKey)) || this._t || ''; }catch(e){ return this._t || ''; } },
+    set token(v){ this._t = v; var st = this.store(); try{ if(st){ v ? st.setItem(this.tokenKey, v) : st.removeItem(this.tokenKey); } }catch(e){} },
+    onSessionEnd: function(){}
+  };
+  /* หน้าเว็บเปิดได้ 2 แบบ: ใน Apps Script (google.script.run) หรือไฟล์ static บน GitHub Pages (fetch ไปที่ APP_CONFIG.API_URL) */
+  APP.isStatic = !(window.google && google.script && google.script.run);
+  APP.params = function(){ var o = {}; try { new URLSearchParams(location.search).forEach(function(v, k){ o[k] = v; }); } catch(e){} return o; };
+  APP.front = function(){ return (window.APP_CONFIG && APP_CONFIG.FRONT_URL) || (location.origin + location.pathname.replace(/[^\/]*$/, '')); };
+  /* ปุ่มย้อนกลับของเบราว์เซอร์ */
+  APP.hist = {
+    ok: !!(APP.isStatic ? (window.history && history.pushState) : google.script.history),
+    push: function(state){ try { APP.isStatic ? history.pushState(state, '', location.href) : google.script.history.push(state, {}, ''); } catch(e){} },
+    back: function(){ try { APP.isStatic ? history.back() : google.script.history.back(); } catch(e){} },
+    onChange: function(fn){
+      if(APP.isStatic) window.addEventListener('popstate', function(e){ fn({ state: e.state }); });
+      else if(google.script.history) google.script.history.setChangeHandler(fn);
+    }
+  };
+  function testPill(on){
+    var b = document.getElementById('testPill');
+    if(on && !b){ b = document.createElement('div'); b.id = 'testPill'; b.setAttribute('role', 'note'); b.textContent = '🧪 โหมดทดสอบ · ข้อมูลจะถูกล้างเมื่อจบการทดสอบ';
+      b.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:60;pointer-events:none;font:700 13px Mali,sans-serif;background:#F6C343;color:#0F1E3A;border:2px solid #0F1E3A;border-radius:999px;padding:4px 12px;box-shadow:0 3px 0 #0F1E3A';
+      document.body.appendChild(b); }
+    if(b) b.hidden = !on;
+  }
+  function serverCall(fn, args){
+    if(!APP.isStatic) return new Promise(function(resolve, reject){
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(function(err){ reject(new Error((err && err.message) ? err.message : String(err))); })[fn].apply(null, args);
+    });
+    var url = window.APP_CONFIG && APP_CONFIG.API_URL;
+    if(!url) return Promise.reject(new Error('ยังไม่ได้ตั้ง API_URL ในไฟล์ config.js'));
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: fn, args: args }) })
+      .catch(function(){ throw new Error('เชื่อมต่อไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองใหม่'); })
+      .then(function(r){ return r.json().catch(function(){ throw new Error('ระบบตอบกลับผิดรูปแบบ (' + r.status + ') ลองใหม่อีกครั้ง'); }); })
+      .then(function(j){ testPill(!!j.test); if(!j.ok) throw new Error(j.error || 'เกิดข้อผิดพลาด'); return j.data; });
+  }
+  /* ข้อความระหว่างรอ แยกตามคำสั่งที่กด
+     b = ข้อความบนปุ่ม · t,s = หัวข้อ/คำอธิบายบนหน้าจอโหลด (เฉพาะงานที่ใช้เวลานาน) · c = โทนสี save/ok/warn/load/calc */
+  var ACT = {
+    roomLogin:{b:'กำลังเข้าสู่ระบบ…'}, staffLogin:{b:'กำลังเข้าสู่ระบบ…'}, judgeLogin:{b:'กำลังตรวจ PIN…'},
+    setRoomPassword:{b:'กำลังตั้งรหัสผ่าน…', t:'กำลังตั้งรหัสผ่าน', s:'บันทึกรหัสใหม่และผู้ประสานงานของโรงเรียน', c:'ok'},
+    saveRegistration:{b:'กำลังบันทึกใบสมัคร…', t:'กำลังบันทึกใบสมัคร', s:'ตรวจโควตา เวลาชน และรายชื่อนักเรียน', c:'save'},
+    cancelRegistration:{b:'กำลังยกเลิก…', t:'กำลังยกเลิกใบสมัคร', s:'คืนโควตาของรายการนี้ให้โรงเรียน', c:'warn'},
+    uploadWork:{b:'กำลังอัปโหลด…', t:'กำลังอัปโหลดไฟล์ผลงาน', s:'ไฟล์ใหญ่อาจใช้เวลาสักครู่ อย่าปิดหน้านี้', c:'save'},
+    saveScore:function(a){ return a[3] ? {b:'กำลังยืนยันคะแนน…', t:'กำลังยืนยันคะแนน ' + (a[1] || ''), s:'ยืนยันแล้วจะล็อกคะแนนนี้', c:'ok'} : {b:'กำลังบันทึกร่าง…'}; },
+    adminSaveScore:function(a){ return a[5] ? {b:'กำลังยืนยัน…', t:'กำลังยืนยันคะแนนแทนกรรมการ', s:'รหัส ' + (a[2] || '') + ' · บันทึกชื่อผู้กรอกแทนและเหตุผล', c:'ok'} : {b:'กำลังบันทึกร่าง…'}; },
+    recordMatch:{b:'กำลังบันทึกผลคู่…', t:'กำลังบันทึกผลคู่แข่งขัน', s:'ส่งผู้ชนะเข้ารอบถัดไป', c:'save'},
+    computeResults:{b:'กำลังคำนวณ…', t:'กำลังคำนวณผล', s:'รวมคะแนนกรรมการ จัดอันดับ และให้เหรียญ', c:'calc'},
+    setTiebreak:{b:'กำลังบันทึก…', t:'กำลังคำนวณผลใหม่', s:'ใช้คะแนนแข่งเพิ่มจัดอันดับที่เสมอ', c:'calc'},
+    approveResults:{b:'กำลังอนุมัติ…', t:'กำลังอนุมัติผล', s:'สำรองข้อมูลก่อน แล้วส่งเข้าคิวประกาศ · ประมาณ 5–15 วินาที', c:'ok'},
+    unapproveResults:{b:'กำลังยกเลิก…', t:'กำลังยกเลิกการอนุมัติ', s:'นำรายการนี้ออกจากคิวประกาศ', c:'warn'},
+    unlockScore:{b:'กำลังปลดล็อก…'},
+    assignCodes:{b:'กำลังออกรหัส…', t:'กำลังออกรหัสผู้แข่งขัน', s:'สุ่มลำดับแข่งให้ทีมที่ยังไม่มีรหัส', c:'calc'},
+    assignAllCodes:{b:'กำลังออกรหัส…', t:'กำลังออกรหัสทุกรายการ', s:'สุ่มลำดับแข่งให้ทุกทีมที่ยังไม่มีรหัส', c:'calc'},
+    generateBracket:{b:'กำลังจัดสาย…', t:'กำลังจัดสายแข่ง', s:'สุ่มคู่แข่งแบบแพ้คัดออก', c:'calc'},
+    createJudge:{b:'กำลังสร้างลิงก์…'}, updateJudge:{b:'กำลังบันทึก…'}, deleteJudge:{b:'กำลังลบ…'},
+    judgeCertificates:{t:'กำลังสร้างเกียรติบัตรกรรมการ', s:'อาจใช้เวลา 1–2 นาที อย่าปิดหน้านี้', c:'warn'}, resetJudge:{b:'กำลังออกลิงก์ใหม่…'}, disableJudge:{b:'กำลังยกเลิก…'},
+    issueRoomCode:{b:'กำลังออกรหัส…'}, impersonateRoom:{b:'กำลังเปิด…'},
+    backupFromWeb:{b:'กำลังสำรอง…', t:'กำลังสำรองข้อมูล', s:'คัดลอกทั้งไฟล์ไปโฟลเดอร์สำรอง', c:'warn'},
+    roomCertificates:{t:'กำลังสร้างเกียรติบัตร', s:'อาจใช้เวลา 1–2 นาที อย่าปิดหน้านี้', c:'warn'},
+    eventCertificates:{t:'กำลังสร้างเกียรติบัตร', s:'อาจใช้เวลา 1–2 นาที อย่าปิดหน้านี้', c:'warn'},
+    pushScreen:{b:'กำลังขึ้นจอ…'}, markAnnounced:{b:'กำลังบันทึก…'}, clearScreen:{b:'กำลังล้างจอ…'}
+  };
+  function actOf(fn, args){ var a = ACT[fn]; return typeof a === 'function' ? a(args) : (a || null); }
+
+  /* การ์ดโหลด: ขวดทดลองมีฟองลอย + หัวข้อ + คำอธิบาย + แถบวิ่ง */
+  var LD_FLASK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="liq" d="M6.3 15h11.4l2 3.6a1.6 1.6 0 0 1-1.4 2.4H5.7a1.6 1.6 0 0 1-1.4-2.4z"/>' +
+    '<circle class="bub" cx="10" cy="17.5" r="1.1"/><circle class="bub b2" cx="13.4" cy="18" r=".9"/><circle class="bub b3" cx="12" cy="16.6" r=".8"/>' +
+    '<g fill="none" stroke="#0F1E3A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/></g></svg>';
+  function loadBox(title, sub, tone){
+    return '<div class="ld t-' + (tone || 'load') + '" role="status" aria-live="polite"><div class="ld-f">' + LD_FLASK + '</div><div class="grow"><div class="ld-t">' + esc(title || 'กำลังโหลด') + '</div>' +
+      (sub ? '<div class="ld-s">' + esc(sub) + '</div>' : '') + '<div class="ld-bar"><i></i></div></div></div>';
+  }
+  /** ใช้แทนเนื้อหาระหว่างเปิดหน้า/มุมมอง */
+  function loadCard(title, sub, tone){ return '<div class="card ld-page">' + loadBox(title, sub, tone) + '</div>'; }
+  var _ldN = 0, _ldT = null;
+  function overlayOn(a){
+    _ldN++;
+    clearTimeout(_ldT);
+    _ldT = setTimeout(function(){
+      if(_ldN <= 0 || $('ldOv')) return;
+      var o = document.createElement('div'); o.id = 'ldOv';
+      o.innerHTML = '<div class="card">' + loadBox(a.t, a.s, a.c) + '</div>';
+      document.body.appendChild(o);
+    }, 450); // งานที่เสร็จเร็วไม่ต้องเห็นหน้าจอโหลด
+  }
+  function overlayOff(){ _ldN = Math.max(0, _ldN - 1); if(!_ldN){ clearTimeout(_ldT); var o = $('ldOv'); if(o) o.remove(); } }
+
+  function api(fn){
+    var args = Array.prototype.slice.call(arguments, 1);
+    var a = actOf(fn, args);
+    APP._act = a; // ให้ run() รู้ว่าปุ่มนี้กำลังทำอะไร
+    var ov = a && a.t;
+    if(ov) overlayOn(a);
+    return serverCall(fn, args).then(function(r){ if(ov) overlayOff(); return r; }, function(err){
+      if(ov) overlayOff();
+      var msg = (err && err.message) ? err.message : String(err);
+      if (msg.indexOf('SESSION:') >= 0){ APP.token = ''; APP.onSessionEnd(); msg = msg.replace(/^.*SESSION:\s*/, ''); }
+      throw new Error(msg.replace(/^Error:\s*/, ''));
+    });
+  }
+  function esc(s){ return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function $(id){ return document.getElementById(id); }
+  var _toastT;
+  function toast(msg, isErr){
+    var t = $('toast'); if(!t){ t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role','status'); document.body.appendChild(t); }
+    t.textContent = msg; t.className = isErr ? 'err' : ''; t.style.display = 'block';
+    clearTimeout(_toastT); _toastT = setTimeout(function(){ t.style.display = 'none'; }, isErr ? 6000 : 2600);
+  }
+  /** ปุ่มเปลี่ยนเป็นสถานะกำลังทำงานทันทีที่กด (ข้อความตามคำสั่ง) และคงความกว้างเดิมไว้ไม่ให้หน้ากระโดด */
+  function busy(btn, on, text){
+    if(!btn) return;
+    if(on){
+      if(btn.classList.contains('is-busy')) return;
+      btn.dataset.label = btn.innerHTML; btn.style.minWidth = btn.offsetWidth + 'px';
+      btn.disabled = true; btn.classList.add('is-busy'); btn.setAttribute('aria-busy', 'true');
+      btn.innerHTML = '<span class="spin" aria-hidden="true"></span> ' + esc(text || 'กำลังบันทึก…');
+    } else {
+      btn.disabled = false; btn.classList.remove('is-busy'); btn.removeAttribute('aria-busy'); btn.style.minWidth = '';
+      if(btn.dataset.label) btn.innerHTML = btn.dataset.label;
+    }
+  }
+  function run(btn, promise, okMsg){
+    var a = APP._act; APP._act = null;
+    busy(btn, true, a && a.b);
+    return promise.then(function(r){ busy(btn, false); if(okMsg) toast(okMsg); return r; })
+      .catch(function(e){ busy(btn, false); toast(e.message, true); throw e; });
+  }
+  function modal(html){
+    closeModal();
+    var o = document.createElement('div'); o.className = 'overlay'; o.id = 'modal';
+    o.innerHTML = '<div class="card" role="dialog" aria-modal="true">' + html + '</div>';
+    o.addEventListener('click', function(e){ if(e.target === o) closeModal(); });
+    document.body.appendChild(o);
+    var f = o.querySelector('input,select,textarea,button'); if(f) f.focus();
+    return o;
+  }
+  function closeModal(){ var m = $('modal'); if(m) m.remove(); }
+  /* กล่องยืนยันในหน้าเว็บ ใช้แทน confirm()/prompt() ที่เบราว์เซอร์ในแอปบนมือถือมักบล็อก */
+  function askConfirm(msg, okLabel){
+    return new Promise(function(resolve){
+      var o = modal('<p style="font-size:18px;font-weight:700;margin:0 0 16px;line-height:1.5">' + esc(msg) + '</p>' +
+        '<div class="row"><button class="btn btn-primary" id="mOk">' + esc(okLabel || 'ตกลง') + '</button><button class="btn" id="mNo">ยกเลิก</button></div>');
+      var done = function(v){ closeModal(); resolve(v); };
+      $('mOk').onclick = function(){ done(true); };
+      $('mNo').onclick = function(){ done(false); };
+      o.addEventListener('click', function(e){ if(e.target === o) resolve(false); });
+      $('mOk').focus();
+    });
+  }
+  function askText(msg, value){
+    return new Promise(function(resolve){
+      var o = modal('<label for="mTx" style="font-size:17px;font-weight:700">' + esc(msg) + '</label>' +
+        '<input id="mTx" style="margin:10px 0 16px;width:100%" value="' + esc(value || '') + '">' +
+        '<div class="row"><button class="btn btn-primary" id="mOk">ตกลง</button><button class="btn" id="mNo">ยกเลิก</button></div>');
+      var done = function(v){ closeModal(); resolve(v); };
+      $('mOk').onclick = function(){ done(String($('mTx').value || '').trim() || null); };
+      $('mNo').onclick = function(){ done(null); };
+      o.addEventListener('click', function(e){ if(e.target === o) resolve(null); });
+      $('mTx').focus();
+    });
+  }
+  function showCopy(msg, text){
+    modal('<label for="mTx" style="font-size:17px;font-weight:700">' + esc(msg) + '</label>' +
+      '<input id="mTx" readonly style="margin:10px 0 16px;width:100%" value="' + esc(text) + '">' +
+      '<button class="btn" onclick="closeModal()">ปิด</button>');
+    var i = $('mTx'); i.focus(); i.select();
+  }
+  function certModal(r){
+    modal('<h3 style="font-size:20px;margin-bottom:6px">เกียรติบัตรพร้อมแล้ว</h3><p class="muted" style="margin-top:0">' + r.count + ' ใบ · ' + esc(r.name) + '</p>' +
+      '<div class="row"><a class="btn btn-primary" href="' + esc(r.url) + '" target="_blank" rel="noopener">ดาวน์โหลด PDF</a><a class="btn" href="' + esc(r.view) + '" target="_blank" rel="noopener">เปิดดู</a><button class="btn" onclick="closeModal()">ปิด</button></div>');
+  }
+  function certBusy(btn){ btn.disabled = true; btn.innerHTML = '<span class="spin" aria-hidden="true"></span> กำลังสร้างเกียรติบัตร อาจใช้เวลา 1–2 นาที'; }
+  function printHtml(html){
+    var d = document.createElement('div'); d.id = 'printArea'; d.innerHTML = html; document.body.appendChild(d);
+    document.body.classList.add('printing');
+    setTimeout(function(){ window.print(); setTimeout(function(){ document.body.classList.remove('printing'); d.remove(); }, 300); }, 80);
+  }
+  function medalChip(m){ return m ? '<span class="medal m-' + esc(m) + '">' + esc(m === 'ทอง' || m === 'เงิน' || m === 'ทองแดง' ? 'เหรียญ' + m : m) + '</span>' : ''; }
+  var LEVEL = { P:'ประถมศึกษา', L:'ม.ต้น', U:'ม.ปลาย' };
+  var FLASK = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F1E3A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/></svg>';
+</script>
+
+<style>
+  .wrap{max-width:860px}
+  .q{display:flex;flex-direction:column;gap:12px}
+  .pod{display:grid;grid-template-columns:auto 1fr auto;gap:10px 14px;align-items:center;padding:10px 0;border-top:2px dashed var(--track)}
+  .rk{width:48px;height:48px;border-radius:50%;border:2.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font-family:'Mitr';font-size:22px}
+  .rk1{background:var(--gold)} .rk2{background:var(--silver)} .rk3{background:var(--bronze)}
+  .who{font-size:19px;font-weight:700}
+  .onair{border-color:var(--ink);background:var(--cyan-soft)}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+  var PARAMS = APP.params();
+  APP.persist = true;
+  APP.tokenKey = 'staffTok';
+  var A = null, TAB = 'wait', timer = null;
+  APP.onSessionEnd = function(){ clearInterval(timer); renderLogin('หมดเวลาเข้าระบบ กรุณาเข้าสู่ระบบใหม่'); };
+
+  function renderLogin(msg){
+    $('app').innerHTML = '<div class="login card"><div class="row" style="margin-bottom:14px"><div class="logo">' + FLASK + '</div><div><div class="muted small">สำหรับผู้ประกาศผล</div><h1 style="font-size:24px">คิวประกาศผล</h1></div></div>' +
+      (msg ? '<div class="alert" style="margin-bottom:12px">' + esc(msg) + '</div>' : '') +
+      '<form id="lf" class="stack"><div class="field"><label for="em">อีเมล</label><input id="em" type="email" autocomplete="username" required></div><div class="field"><label for="pin">PIN</label><input id="pin" type="password" inputmode="numeric" required></div><button class="btn btn-primary" id="lb" type="submit">เข้าสู่ระบบ</button></form></div>';
+    $('lf').onsubmit = function(e){ e.preventDefault(); run($('lb'), api('staffLogin', $('em').value, $('pin').value)).then(function(r){ APP.token = r.token; load(); }).catch(function(){}); };
+  }
+
+  function load(){
+    if(!A) $('app').innerHTML = loadCard('กำลังโหลดคิวประกาศ', 'รายการที่อนุมัติผลแล้ว เรียงตามเวลาอนุมัติ');
+    api('announceData', APP.token).then(function(a){ A = a; render(); }).catch(function(e){ if(!APP.token) return; if(!A) renderLogin(e.message); else toast(e.message, true); });
+    clearInterval(timer); timer = setInterval(function(){ if(APP.token && !$('modal')) api('announceData', APP.token).then(function(a){ A = a; render(); }).catch(function(){}); }, 20000);
+  }
+
+  function render(){
+    var groups = { wait: A.queue.filter(function(q){ return q.status === 'รอประกาศ'; }), air: A.queue.filter(function(q){ return q.status === 'บนจอ'; }), done: A.queue.filter(function(q){ return q.status === 'ประกาศแล้ว'; }) };
+    var list = TAB === 'wait' ? groups.air.concat(groups.wait) : groups.done;
+    $('app').innerHTML = '<main class="wrap stack"><header class="row between"><div class="row"><div class="logo">' + FLASK + '</div><div><div class="muted small">ผู้ประกาศผล</div><h1 style="font-size:24px">คิวประกาศผล</h1></div></div><div class="row"><span class="pill-user">' + esc(A.me.name) + '</span><button class="btn btn-sm" id="out">ออก</button></div></header>' +
+      '<div class="row between"><div class="seg"><button data-tab="wait" class="' + (TAB === 'wait' ? 'on' : '') + '">รอประกาศ · ' + (groups.wait.length + groups.air.length) + '</button><button data-tab="done" class="' + (TAB === 'done' ? 'on' : '') + '">ประกาศแล้ว · ' + groups.done.length + '</button></div>' +
+      '<div class="row"><button class="btn btn-sm" id="rf">รีเฟรช</button>' + (A.screen ? '<button class="btn btn-sm" id="clr">ล้างจอ</button>' : '') + '</div></div>' +
+      '<div class="q">' + (list.length ? list.map(card).join('') : '<div class="soft muted" style="text-align:center">' + (TAB === 'wait' ? 'ยังไม่มีรายการที่อนุมัติผลรอประกาศ' : 'ยังไม่มีรายการที่ประกาศแล้ว') + '</div>') + '</div></main>';
+    $('out').onclick = function(){ clearInterval(timer); api('logout', APP.token); APP.token = ''; renderLogin(); };
+    $('rf').onclick = load;
+    if($('clr')) $('clr').onclick = function(){ run($('clr'), api('clearScreen', APP.token), 'ล้างจอแล้ว').then(function(a){ A = a; render(); }).catch(function(){}); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'), function(b){ b.onclick = function(){ TAB = b.dataset.tab; render(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-push]'), function(b){ b.onclick = function(){ run(b, api('pushScreen', APP.token, b.dataset.push), 'ขึ้นจอแล้ว').then(function(a){ A = a; render(); }).catch(function(){}); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-done]'), function(b){ b.onclick = function(){ run(b, api('markAnnounced', APP.token, b.dataset.done), 'บันทึกว่าประกาศแล้ว').then(function(a){ A = a; render(); }).catch(function(){}); }; });
+  }
+
+  function val(p, r){
+    if(r.value === null || r.value === undefined) return '';
+    return (Math.round(r.value * 100) / 100) + (p.unit && p.unit !== 'คะแนน' ? ' ' + (p.unit === 'ร้อยละ' ? '%' : p.unit) : ' คะแนน');
+  }
+
+  function card(q){
+    var p = q.podium, air = q.status === 'บนจอ';
+    var top = p.top.slice().sort(function(a, b){ return b.rank - a.rank; });
+    return '<section class="card' + (air ? ' onair' : '') + '"><div class="row between"><div><div class="small muted">' + esc(p.levelName) + ' · อนุมัติ ' + esc(q.approvedAt) + '</div><h2 style="font-size:22px">' + esc(p.name) + '</h2></div>' + (air ? '<span class="chip st-wait">● บนจอ</span>' : (q.status === 'ประกาศแล้ว' ? '<span class="chip st-ok">ประกาศแล้ว ' + esc(q.doneAt) + '</span>' : '')) + '</div>' +
+      '<div class="small muted" style="margin:6px 0">อ่านจากที่ 3 ขึ้นไปที่ 1</div>' +
+      (top.length ? top.map(function(r){ return '<div class="pod"><span class="rk rk' + r.rank + '">' + r.rank + '</span><div><div class="who">' + esc(r.who) + '</div><div class="muted">' + esc(r.room) + (r.tie ? ' · อันดับร่วม' : '') + '</div></div><div style="text-align:right">' + medalChip(r.medal) + '<div class="small muted">' + esc(val(p, r)) + '</div></div></div>'; }).join('') : '<div class="muted">ไม่มีผู้ได้อันดับ 1–3</div>') +
+      '<div class="row small muted" style="margin-top:8px">เหรียญทอง ' + p.medals.g + ' · เงิน ' + p.medals.s + ' · ทองแดง ' + p.medals.b + ' · ผู้เข้าแข่งขันทั้งหมด ' + (p.top.length + p.rest.length) + '</div>' +
+      (q.status !== 'ประกาศแล้ว' ? '<div class="row" style="margin-top:14px">' + (air ? '' : '<button class="btn btn-accent" data-push="' + esc(p.id) + '">ขึ้นจอ</button>') + '<button class="btn' + (air ? ' btn-primary' : '') + '" data-done="' + esc(p.id) + '">✓ ประกาศแล้ว</button></div>' : '') + '</section>';
+  }
+
+  if(APP.token) load(); else renderLogin();
+</script>
+</body>
+</html>
