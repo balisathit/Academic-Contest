@@ -187,6 +187,11 @@
     assignAllCodes:{b:'กำลังออกรหัส…', t:'กำลังออกรหัสทุกรายการ', s:'สุ่มลำดับแข่งให้ทุกทีมที่ยังไม่มีรหัส', c:'calc'},
     generateBracket:{b:'กำลังจัดสาย…', t:'กำลังจัดสายแข่ง', s:'สุ่มคู่แข่งแบบแพ้คัดออก', c:'calc'},
     createJudge:{b:'กำลังสร้างลิงก์…'}, updateJudge:{b:'กำลังบันทึก…'}, deleteJudge:{b:'กำลังลบ…'},
+    importJudges:function(a){ return a[2] ? {b:'กำลังนำเข้า…', t:'กำลังนำเข้ากรรมการ', s:'สร้างลิงก์และ PIN ให้ทุกคน แล้วจดลงแท็บรหัสสำหรับแจก', c:'save'} : {b:'กำลังตรวจ…'}; },
+    deleteJudges:{b:'กำลังลบ…', t:'กำลังลบกรรมการที่เลือก', s:'คนที่บันทึกคะแนนแล้วจะไม่ถูกลบ', c:'warn'},
+    judgeCardsPdf:{b:'กำลังทำ PDF…', t:'กำลังทำ PDF ซองกรรมการ', s:'สร้าง QR และ PIN หน้าละ 2 ใบ แยกตามรายการ', c:'load'},
+    saveLinks:{b:'กำลังบันทึก…'}, linksAdmin:{b:'กำลังโหลด…'},
+    importRegs:function(a){ return a[2] ? {b:'กำลังบันทึก…'} : {b:'กำลังตรวจ…', t:'กำลังตรวจรายชื่อในไฟล์', s:'ตรวจรหัสรายการ ชั้น โควตา และการแข่งพร้อมกัน', c:'calc'}; },
     judgeCertificates:{t:'กำลังสร้างเกียรติบัตรกรรมการ', s:'อาจใช้เวลา 1–2 นาที อย่าปิดหน้านี้', c:'warn'}, resetJudge:{b:'กำลังออกลิงก์ใหม่…'}, disableJudge:{b:'กำลังยกเลิก…'},
     issueRoomCode:{b:'กำลังออกรหัส…'}, impersonateRoom:{b:'กำลังเปิด…'},
     backupFromWeb:{b:'กำลังสำรอง…', t:'กำลังสำรองข้อมูล', s:'คัดลอกทั้งไฟล์ไปโฟลเดอร์สำรอง', c:'warn'},
@@ -308,6 +313,47 @@
     var d = document.createElement('div'); d.id = 'printArea'; d.innerHTML = html; document.body.appendChild(d);
     document.body.classList.add('printing');
     setTimeout(function(){ window.print(); setTimeout(function(){ document.body.classList.remove('printing'); d.remove(); }, 300); }, 80);
+  }
+  /* ไฟล์ Excel/CSV: โหลดไลบรารี SheetJS เมื่อต้องใช้ครั้งแรก */
+  var _xlsxP = null;
+  function loadXlsx(){
+    if(window.XLSX) return Promise.resolve(window.XLSX);
+    return _xlsxP || (_xlsxP = new Promise(function(res, rej){
+      var sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+      sc.onload = function(){ res(window.XLSX); }; sc.onerror = function(){ _xlsxP = null; rej(new Error('โหลดตัวอ่าน Excel ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่')); };
+      document.head.appendChild(sc);
+    }));
+  }
+  /** อ่านไฟล์ .xlsx/.xls/.csv เป็นตาราง [[...], ...] (แผ่นงานแรก) */
+  function readTableFile(file){
+    return loadXlsx().then(function(X){ return new Promise(function(res, rej){
+      var rd = new FileReader();
+      rd.onload = function(){ try { var wb = X.read(new Uint8Array(rd.result), { type: 'array' }); res(X.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: '' })); } catch(e){ rej(new Error('อ่านไฟล์ไม่ได้: ' + e.message)); } };
+      rd.onerror = function(){ rej(new Error('อ่านไฟล์ไม่ได้')); };
+      rd.readAsArrayBuffer(file);
+    }); });
+  }
+  /** ข้อความที่วางจาก Excel/ชีท (คั่นด้วย Tab) หรือ CSV */
+  function parsePasted(text){
+    var lines = String(text || '').replace(/\r/g, '').split('\n').filter(function(l){ return l.trim(); });
+    var tab = lines.some(function(l){ return l.indexOf('\t') >= 0; });
+    return lines.map(function(l){ return tab ? l.split('\t') : l.split(','); }).map(function(r){ return r.map(function(v){ return String(v).trim().replace(/^"|"$/g, ''); }); });
+  }
+  /** แผ่นงาน Excel จากตาราง [[...]] · sheets = [{ name, rows, widths }] */
+  function saveXlsx(fileName, sheets){
+    return loadXlsx().then(function(X){
+      var wb = X.utils.book_new();
+      sheets.forEach(function(sh){ var ws = X.utils.aoa_to_sheet(sh.rows); if(sh.widths) ws['!cols'] = sh.widths.map(function(w){ return { wch: w }; }); X.utils.book_append_sheet(wb, ws, sh.name); });
+      X.writeFile(wb, fileName);
+    });
+  }
+  /** ดาวน์โหลดไฟล์จาก base64 (เช่น PDF ที่เซิร์ฟเวอร์สร้าง) */
+  function downloadB64(name, b64, mime){
+    var bin = atob(b64), arr = new Uint8Array(bin.length);
+    for(var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([arr], { type: mime || 'application/pdf' }));
+    var a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    return url;
   }
   function medalChip(m){ return m ? '<span class="medal m-' + esc(m) + '">' + esc(m === 'ทอง' || m === 'เงิน' || m === 'ทองแดง' ? 'เหรียญ' + m : m) + '</span>' : ''; }
   var LEVEL = { P:'ประถมศึกษา', L:'ม.ต้น', U:'ม.ปลาย' };
