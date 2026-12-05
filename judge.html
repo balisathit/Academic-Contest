@@ -190,6 +190,13 @@
     deleteJudges:{b:'กำลังลบ…', t:'กำลังลบกรรมการที่เลือก', s:'คนที่บันทึกคะแนนแล้วจะไม่ถูกลบ', c:'warn'},
     judgeCardsPdf:{b:'กำลังทำ PDF…', t:'กำลังทำ PDF ซองกรรมการ', s:'สร้าง QR และ PIN หน้าละ 2 ใบ แยกตามรายการ', c:'load'},
     saveLinks:{b:'กำลังบันทึก…'}, linksAdmin:{b:'กำลังโหลด…'},
+    bulkJudgeLinks:{b:'กำลังออกลิงก์…', t:'กำลังออกลิงก์กรรมการ', s:'สร้างลิงก์และ PIN แล้วจดลงแท็บรหัสสำหรับแจก', c:'save'},
+    bulkRoomCodes:{b:'กำลังออกรหัส…', t:'กำลังออกรหัสเริ่มต้นให้โรงเรียน', s:'จดลงแท็บรหัสสำหรับแจก', c:'save'},
+    adminTestStart:{b:'กำลังเริ่ม…', t:'กำลังเริ่มโหมดทดสอบ', s:'ถ่ายสำเนาไฟล์ทั้งไฟล์เก็บไว้ก่อน ประมาณ 30 วินาที', c:'warn'},
+    adminTestEnd:{b:'กำลังรีเซ็ต…', t:'กำลังจบการทดสอบ', s:'สำรองผลทดสอบ ย้ายไฟล์ทดสอบไปถังขยะ คืนข้อมูลก่อนทดสอบ ประมาณ 1–2 นาที อย่าปิดหน้านี้', c:'warn'},
+    loadTestPrepare:{b:'กำลังเตรียม…', t:'กำลังเตรียมการทดสอบ', s:'ออกรหัสผู้แข่งขันและลิงก์กรอกคะแนนทดสอบ', c:'calc'},
+    loadTestCheck:{b:'กำลังตรวจ…'},
+    backupPackPdf:{b:'กำลังทำ PDF…', t:'กำลังทำชุดสำรองวันแข่ง', s:'รายชื่อ ใบให้คะแนน ใบสรุปผล แยกรายการ', c:'load'},
     importRegs:function(a){ return a[2] ? {b:'กำลังบันทึก…'} : {b:'กำลังตรวจ…', t:'กำลังตรวจรายชื่อในไฟล์', s:'ตรวจรหัสรายการ ชั้น โควตา และการแข่งพร้อมกัน', c:'calc'}; },
     judgeCertificates:{t:'กำลังสร้างเกียรติบัตรกรรมการ', s:'อาจใช้เวลา 1–2 นาที อย่าปิดหน้านี้', c:'warn'}, resetJudge:{b:'กำลังออกลิงก์ใหม่…'}, disableJudge:{b:'กำลังยกเลิก…'},
     issueRoomCode:{b:'กำลังออกรหัส…'}, impersonateRoom:{b:'กำลังเปิด…'},
@@ -287,7 +294,7 @@
   }
   function askText(msg, value){
     return new Promise(function(resolve){
-      var o = modal('<label for="mTx" style="font-size:17px;font-weight:700">' + esc(msg) + '</label>' +
+      var o = modal('<label for="mTx" style="font-size:17px;font-weight:700;white-space:pre-line">' + esc(msg) + '</label>' +
         '<input id="mTx" style="margin:10px 0 16px;width:100%" value="' + esc(value || '') + '">' +
         '<div class="row"><button class="btn btn-primary" id="mOk">ตกลง</button><button class="btn" id="mNo">ยกเลิก</button></div>');
       var done = function(v){ closeModal(); resolve(v); };
@@ -391,6 +398,56 @@
   APP.persist = true;
   APP.tokenKey = 'judgeTok' + String(PARAMS.t || '').slice(0, 12);
   var D = null, CUR = null, DRAFT = null;
+
+  /* ---------- คิวคะแนนที่ยังส่งไม่ได้ (เน็ตหลุด / ระบบคิวแน่น) ----------
+     เก็บในเครื่องนี้ (localStorage) แยกตามลิงก์ · รหัสละ 1 รายการ (ค่าล่าสุดชนะ)
+     ส่งซ้ำอัตโนมัติทุก 15 วิ และทันทีที่เน็ตกลับมา · ฝั่งระบบบันทึกทับรายการเดิมของกรรมการ+รหัส จึงไม่เกิดคะแนนซ้ำ */
+  var QK = 'jq' + String(PARAMS.t || '').slice(0, 12), DK = 'jd' + String(PARAMS.t || '').slice(0, 12), FLUSHING = false, OFFLINE_D = false;
+  function qGet(){ try { return JSON.parse(localStorage.getItem(QK) || '{}') || {}; } catch(e){ return {}; } }
+  function qSet(q){ try { if(Object.keys(q).length) localStorage.setItem(QK, JSON.stringify(q)); else localStorage.removeItem(QK); } catch(e){} }
+  function qCount(){ return Object.keys(qGet()).length; }
+  function retriable(msg){ return (typeof navigator !== 'undefined' && navigator.onLine === false) || /เชื่อมต่อไม่ได้|ผิดรูปแบบ|network|fetch|timeout|หมดเวลา|กำลังบันทึกข้อมูลของผู้อื่น|HTTP 0|\b(429|500|502|503|504)\b|too many|Service/i.test(String(msg)); }
+  function enqueue(code, payload, conf){ var q = qGet(), prev = q[code]; q[code] = { p: payload, c: !!conf || !!(prev && prev.c), at: Date.now(), id: Math.random().toString(36).slice(2) }; qSet(q); }
+  function applyLocal(code, it){ var x = D && D.entries.filter(function(c){ return c.code === code; })[0]; if(!x) return; x.detail = it.p; x.pending = true; if(it.c){ x.confirmed = true; x.locked = true; } }
+  function badge(){
+    var b = $('qbadge'); if(!b) return;
+    var n = qCount();
+    b.innerHTML = n ? '<button class="chip st-warn" id="qsend" style="cursor:pointer;border:0">⏳ ยังไม่ได้ส่ง ' + n + ' · ส่งตอนนี้</button>' : (OFFLINE_D ? '<span class="chip st-warn">ออฟไลน์ ใช้ข้อมูลล่าสุดในเครื่อง</span>' : '');
+    if($('qsend')) $('qsend').onclick = function(){ toast('กำลังส่ง…'); flushQueue(true); };
+  }
+  function flushQueue(loud){
+    if(FLUSHING || !APP.token) return;
+    var codes = Object.keys(qGet());
+    if(!codes.length){ badge(); return; }
+    FLUSHING = true;
+    var sent = 0, failed = [];
+    var next = function(i){
+      if(i >= codes.length){
+        FLUSHING = false; badge();
+        if(sent && D) render();
+        if(failed.length) modal('<h3 style="font-size:20px">ส่งคะแนนบางรายการไม่ได้</h3><p>' + failed.map(esc).join('<br>') + '</p><p class="small muted">ระบบเอาออกจากคิวแล้ว ตรวจคะแนนของรหัสนี้อีกครั้ง หรือแจ้งกรรมการกลาง</p><div class="row"><button class="btn btn-primary" onclick="closeModal();load()">ตกลง</button></div>');
+        else if(loud && sent) toast('ส่งคะแนนที่ค้างแล้ว ' + sent + ' รายการ');
+        return;
+      }
+      var code = codes[i], it = qGet()[code];
+      if(!it) return next(i + 1);
+      serverCall('saveScore', [APP.token, code, it.p, it.c, true]).then(function(nd){
+        var q2 = qGet(); if(q2[code] && q2[code].id === it.id){ delete q2[code]; qSet(q2); }
+        var x = D && D.entries.filter(function(c){ return c.code === code; })[0];
+        if(x && nd && nd.entry){ x.detail = nd.entry.detail; x.total = nd.entry.total; x.confirmed = nd.entry.confirmed; x.locked = nd.entry.locked; x.pending = !!qGet()[code]; }
+        sent++; badge(); next(i + 1);
+      }, function(err){
+        var msg = String((err && err.message) || err);
+        if(/SESSION:/.test(msg)){ FLUSHING = false; APP.token = ''; renderLogin('หมดเวลาเข้าระบบ กรอก PIN อีกครั้ง · คะแนนที่ยังไม่ได้ส่ง ' + qCount() + ' รายการเก็บไว้ในเครื่องนี้ จะส่งต่อให้หลังเข้าระบบ'); return; }
+        if(retriable(msg)){ FLUSHING = false; badge(); if(loud) toast('ยังส่งไม่ได้ · ' + msg, true); return; } // ลองใหม่รอบหน้า
+        var q3 = qGet(); delete q3[code]; qSet(q3); failed.push(code + ': ' + msg.replace(/^Error:\s*/, ''));
+        next(i + 1);
+      });
+    };
+    next(0);
+  }
+  setInterval(function(){ flushQueue(false); }, 15000);
+  window.addEventListener('online', function(){ flushQueue(true); });
   APP.onSessionEnd = function(){ renderLogin('หมดเวลาเข้าระบบ กรุณากรอก PIN อีกครั้ง'); };
 
   function renderLogin(msg){
@@ -404,7 +461,22 @@
 
   function load(){
     if(!D) $('app').innerHTML = loadCard('กำลังเตรียมใบให้คะแนน', 'โหลดรายการและผู้แข่งขันที่ท่านต้องให้คะแนน');
-    api('judgeData', APP.token).then(function(d){ D = d; if(!CUR && d.entries.length) CUR = (d.entries.filter(function(x){ return !x.confirmed; })[0] || d.entries[0]).code; render(); }).catch(function(e){ if(APP.token) toast(e.message, true); });
+    api('judgeData', APP.token).then(function(d){
+      D = d; OFFLINE_D = false;
+      try { localStorage.setItem(DK, JSON.stringify(d)); } catch(e){}
+      var q = qGet(); Object.keys(q).forEach(function(c){ applyLocal(c, q[c]); });
+      if(!CUR && d.entries.length) CUR = (d.entries.filter(function(x){ return !x.confirmed; })[0] || d.entries[0]).code;
+      render(); flushQueue(false);
+    }).catch(function(e){
+      if(!APP.token) return;
+      var cached = null; try { cached = JSON.parse(localStorage.getItem(DK) || 'null'); } catch(x){}
+      if(retriable(e.message) && cached){
+        D = cached; OFFLINE_D = true;
+        var q = qGet(); Object.keys(q).forEach(function(c){ applyLocal(c, q[c]); });
+        if(!CUR && D.entries.length) CUR = (D.entries.filter(function(x){ return !x.confirmed; })[0] || D.entries[0]).code;
+        render(); toast('เชื่อมต่อไม่ได้ ใช้ข้อมูลล่าสุดในเครื่องนี้ กรอกต่อได้ ระบบจะส่งให้เมื่อเน็ตกลับมา', true);
+      } else toast(e.message, true);
+    });
   }
 
   function entry(){ return D.entries.filter(function(x){ return x.code === CUR; })[0]; }
@@ -413,7 +485,7 @@
     var ev = D.event;
     var done = D.entries.filter(function(x){ return x.confirmed; }).length;
     var html = '<main class="wrap stack">' +
-      '<header class="row between"><div class="row"><div class="logo">' + FLASK + '</div><div><div class="muted small">กรรมการคนที่ ' + D.judge.order + ' จาก ' + D.judge.total + '</div><div style="font-weight:700">' + esc(D.judge.name) + '</div></div></div><button class="btn btn-sm" id="out">ออก</button></header>' +
+      '<header class="row between"><div class="row"><div class="logo">' + FLASK + '</div><div><div class="muted small">กรรมการคนที่ ' + D.judge.order + ' จาก ' + D.judge.total + '</div><div style="font-weight:700">' + esc(D.judge.name) + '</div></div></div><div class="row" style="gap:6px"><span id="qbadge"></span><button class="btn btn-sm" id="out">ออก</button></div></header>' +
       '<section class="card"><div class="head-strip"><div class="small muted">กิจกรรม ' + ev.act + ' · ' + esc(ev.levelName) + (ev.venue ? ' · ' + esc(ev.venue) : '') + '</div><h1 style="font-size:22px">' + esc(ev.name) + '</h1></div>';
     if(ev.scoring === 'จัดสายแข่ง'){ $('app').innerHTML = html + '</section><div id="bk"></div></main>'; bindOut(); renderBracket(); return; }
     html += '<div class="row between" style="margin-bottom:8px"><span class="small muted">ผู้แข่งขัน · ยืนยันแล้ว ' + done + '/' + D.entries.length + '</span><span class="small muted">' + esc(scoringNote(ev)) + '</span></div>';
@@ -421,16 +493,20 @@
     if(!ev.showName && D.entries.length) html += '<div class="small muted" style="margin-bottom:6px">รายการนี้ตัดสินแบบปิดชื่อ ใช้รหัสที่ติดบนผลงาน</div>';
     html += '<div class="codes" role="tablist" aria-label="ผู้แข่งขัน">' + D.entries.map(function(x){
       var first = x.who && x.who[0] ? shortName(x.who[0].name) + (x.who.length > 1 ? ' +' + (x.who.length - 1) : '') : '';
-      return '<button role="tab" aria-selected="' + (x.code === CUR) + '" data-c="' + esc(x.code) + '" class="' + (x.code === CUR ? 'on' : (x.confirmed ? 'done' : '')) + '">' + (x.confirmed ? '✓ ' : '') + esc(x.code) + (first ? '<small>' + esc(first) + '</small>' : '') + '</button>';
+      return '<button role="tab" aria-selected="' + (x.code === CUR) + '" data-c="' + esc(x.code) + '" class="' + (x.code === CUR ? 'on' : (x.confirmed ? 'done' : '')) + '">' + (x.pending ? '⏳ ' : x.confirmed ? '✓ ' : '') + esc(x.code) + (first ? '<small>' + esc(first) + '</small>' : '') + '</button>';
     }).join('') + '</div></section>';
     html += '<section class="card" id="sheet"></section></main>';
     $('app').innerHTML = html;
-    bindOut();
+    bindOut(); badge();
     Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function(b){ b.onclick = function(){ CUR = b.dataset.c; DRAFT = null; render(); }; });
     if(CUR) renderSheet();
   }
   function shortName(n){ return String(n || '').replace(/^(สามเณร|พระมหา|พระ|เด็กชาย|เด็กหญิง|นางสาว|นาย)/, ''); }
-  function bindOut(){ $('out').onclick = function(){ api('logout', APP.token); APP.token = ''; renderLogin(); }; }
+  function bindOut(){ $('out').onclick = function(){
+    var go = function(){ api('logout', APP.token); APP.token = ''; renderLogin(); };
+    if(qCount()) askConfirm('ยังมีคะแนนที่ยังไม่ได้ส่ง ' + qCount() + ' รายการ (เก็บไว้ในเครื่องนี้) ออกตอนนี้ได้ แต่ต้องกลับมาเข้าระบบในเครื่องนี้เพื่อส่ง ออกไหม', 'ออก').then(function(ok){ if(ok) go(); });
+    else go();
+  }; }
 
   function scoringNote(ev){
     if(ev.scoring === 'รูบริก') return 'เต็ม 100' + (ev.reading ? ' · หักอ่านผิดครั้งละ ' + ev.deduct : '');
@@ -463,7 +539,7 @@
     var d = DRAFT, lock = e.locked, dis = lock ? ' disabled' : '';
     var html = '<div class="row between"><div class="grow"><div class="small muted">รหัสผู้แข่งขัน</div><div class="display" style="font-size:26px">' + esc(e.code) + '</div>' +
       (e.who ? '<div style="margin-top:6px">' + e.who.map(function(w){ return '<div class="who-line">' + esc(w.name) + ' <span class="small muted" style="font-weight:600">' + esc(w.grade) + '</span></div>'; }).join('') + '<div class="small muted">' + esc(e.room) + '</div></div>' : '') + '</div>' +
-      (lock ? '<span class="chip st-ok">✓ ยืนยันแล้ว · ล็อก</span>' : (e.detail ? '<span class="chip st-warn">บันทึกร่างไว้</span>' : '<span class="chip">ยังไม่กรอก</span>')) + (e.by ? '<div class="small muted" style="margin-top:4px">✎ กรรมการกลางกรอกแทน</div>' : '') + '</div>';
+      (e.pending ? '<span class="chip st-warn">⏳ ยังไม่ได้ส่ง · เก็บในเครื่อง</span>' : lock ? '<span class="chip st-ok">✓ ยืนยันแล้ว · ล็อก</span>' : (e.detail ? '<span class="chip st-warn">บันทึกร่างไว้</span>' : '<span class="chip">ยังไม่กรอก</span>')) + (e.by ? '<div class="small muted" style="margin-top:4px">✎ กรรมการกลางกรอกแทน</div>' : '') + '</div>';
     if(!d.absent && !d.dq){
       if(ev.scoring === 'รูบริก'){
         html += '<div style="margin-top:8px">' + ev.criteria.map(function(k, i){ return '<div class="crit"><div class="grow"><label for="c' + i + '" style="margin:0">' + esc(k.name) + '</label><div class="small muted">เต็ม ' + k.max + '</div></div><input id="c' + i + '" data-i="' + i + '" type="number" inputmode="decimal" min="0" max="' + k.max + '" step="0.5" value="' + esc(d.c[i]) + '"' + dis + '></div>'; }).join('') + '</div>';
@@ -515,10 +591,23 @@
       var payload = JSON.parse(JSON.stringify(d)); delete payload._code;
       if(payload.absent || payload.dq){ payload = payload.absent ? { absent: true } : { dq: true, reason: payload.reason }; }
       Array.prototype.forEach.call(document.querySelectorAll('#conf,#draft'), function(b){ if(b !== btn) b.disabled = true; }); // กันกดซ้ำอีกปุ่ม
-      run(btn, api('saveScore', APP.token, e.code, payload, confirmIt, true), confirmIt ? 'ยืนยันแล้ว' : 'บันทึกร่างแล้ว').then(function(nd){
+      var req = api('saveScore', APP.token, e.code, payload, confirmIt, true).then(null, function(err){
+        // เน็ตหลุด / คิวแน่น / หมดเวลาเข้าระบบ → เก็บไว้ในเครื่อง ส่งให้ทีหลัง คะแนนไม่หาย
+        if(retriable(err.message) || !APP.token){ enqueue(e.code, payload, confirmIt); return { queued: true }; }
+        throw err;
+      });
+      run(btn, req).then(function(nd){
+        if(nd && nd.queued){
+          applyLocal(e.code, qGet()[e.code]); DRAFT = null;
+          if(confirmIt){ var nq = D.entries.filter(function(x){ return !x.confirmed; })[0]; if(nq) CUR = nq.code; }
+          if(APP.token){ render(); toast('ยังส่งไม่ได้ เก็บไว้ในเครื่องนี้แล้ว ระบบจะส่งให้อัตโนมัติเมื่อเชื่อมต่อได้', true); }
+          return;
+        }
+        toast(confirmIt ? 'ยืนยันแล้ว' : 'บันทึกร่างแล้ว');
+        var q0 = qGet(); if(q0[e.code]){ delete q0[e.code]; qSet(q0); } // ค่าใหม่ถึงระบบแล้ว ของเก่าในคิวไม่ต้องส่ง
         if(nd && nd.entry){ // ส่งกลับมาเฉพาะคนที่บันทึก
           var x = D.entries.filter(function(c){ return c.code === nd.entry.code; })[0];
-          if(x){ x.detail = nd.entry.detail; x.total = nd.entry.total; x.confirmed = nd.entry.confirmed; x.locked = nd.entry.locked; x.by = ''; }
+          if(x){ x.detail = nd.entry.detail; x.total = nd.entry.total; x.confirmed = nd.entry.confirmed; x.locked = nd.entry.locked; x.by = ''; x.pending = false; }
         } else D = nd;
         DRAFT = null;
         if(confirmIt){ var nx = D.entries.filter(function(x){ return !x.confirmed; })[0]; if(nx) CUR = nx.code; }

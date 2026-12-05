@@ -191,6 +191,13 @@
     deleteJudges:{b:'กำลังลบ…', t:'กำลังลบกรรมการที่เลือก', s:'คนที่บันทึกคะแนนแล้วจะไม่ถูกลบ', c:'warn'},
     judgeCardsPdf:{b:'กำลังทำ PDF…', t:'กำลังทำ PDF ซองกรรมการ', s:'สร้าง QR และ PIN หน้าละ 2 ใบ แยกตามรายการ', c:'load'},
     saveLinks:{b:'กำลังบันทึก…'}, linksAdmin:{b:'กำลังโหลด…'},
+    bulkJudgeLinks:{b:'กำลังออกลิงก์…', t:'กำลังออกลิงก์กรรมการ', s:'สร้างลิงก์และ PIN แล้วจดลงแท็บรหัสสำหรับแจก', c:'save'},
+    bulkRoomCodes:{b:'กำลังออกรหัส…', t:'กำลังออกรหัสเริ่มต้นให้โรงเรียน', s:'จดลงแท็บรหัสสำหรับแจก', c:'save'},
+    adminTestStart:{b:'กำลังเริ่ม…', t:'กำลังเริ่มโหมดทดสอบ', s:'ถ่ายสำเนาไฟล์ทั้งไฟล์เก็บไว้ก่อน ประมาณ 30 วินาที', c:'warn'},
+    adminTestEnd:{b:'กำลังรีเซ็ต…', t:'กำลังจบการทดสอบ', s:'สำรองผลทดสอบ ย้ายไฟล์ทดสอบไปถังขยะ คืนข้อมูลก่อนทดสอบ ประมาณ 1–2 นาที อย่าปิดหน้านี้', c:'warn'},
+    loadTestPrepare:{b:'กำลังเตรียม…', t:'กำลังเตรียมการทดสอบ', s:'ออกรหัสผู้แข่งขันและลิงก์กรอกคะแนนทดสอบ', c:'calc'},
+    loadTestCheck:{b:'กำลังตรวจ…'},
+    backupPackPdf:{b:'กำลังทำ PDF…', t:'กำลังทำชุดสำรองวันแข่ง', s:'รายชื่อ ใบให้คะแนน ใบสรุปผล แยกรายการ', c:'load'},
     importRegs:function(a){ return a[2] ? {b:'กำลังบันทึก…'} : {b:'กำลังตรวจ…', t:'กำลังตรวจรายชื่อในไฟล์', s:'ตรวจรหัสรายการ ชั้น โควตา และการแข่งพร้อมกัน', c:'calc'}; },
     judgeCertificates:{t:'กำลังสร้างเกียรติบัตรกรรมการ', s:'อาจใช้เวลา 1–2 นาที อย่าปิดหน้านี้', c:'warn'}, resetJudge:{b:'กำลังออกลิงก์ใหม่…'}, disableJudge:{b:'กำลังยกเลิก…'},
     issueRoomCode:{b:'กำลังออกรหัส…'}, impersonateRoom:{b:'กำลังเปิด…'},
@@ -288,7 +295,7 @@
   }
   function askText(msg, value){
     return new Promise(function(resolve){
-      var o = modal('<label for="mTx" style="font-size:17px;font-weight:700">' + esc(msg) + '</label>' +
+      var o = modal('<label for="mTx" style="font-size:17px;font-weight:700;white-space:pre-line">' + esc(msg) + '</label>' +
         '<input id="mTx" style="margin:10px 0 16px;width:100%" value="' + esc(value || '') + '">' +
         '<div class="row"><button class="btn btn-primary" id="mOk">ตกลง</button><button class="btn" id="mNo">ยกเลิก</button></div>');
       var done = function(v){ closeModal(); resolve(v); };

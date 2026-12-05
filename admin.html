@@ -190,6 +190,13 @@
     deleteJudges:{b:'กำลังลบ…', t:'กำลังลบกรรมการที่เลือก', s:'คนที่บันทึกคะแนนแล้วจะไม่ถูกลบ', c:'warn'},
     judgeCardsPdf:{b:'กำลังทำ PDF…', t:'กำลังทำ PDF ซองกรรมการ', s:'สร้าง QR และ PIN หน้าละ 2 ใบ แยกตามรายการ', c:'load'},
     saveLinks:{b:'กำลังบันทึก…'}, linksAdmin:{b:'กำลังโหลด…'},
+    bulkJudgeLinks:{b:'กำลังออกลิงก์…', t:'กำลังออกลิงก์กรรมการ', s:'สร้างลิงก์และ PIN แล้วจดลงแท็บรหัสสำหรับแจก', c:'save'},
+    bulkRoomCodes:{b:'กำลังออกรหัส…', t:'กำลังออกรหัสเริ่มต้นให้โรงเรียน', s:'จดลงแท็บรหัสสำหรับแจก', c:'save'},
+    adminTestStart:{b:'กำลังเริ่ม…', t:'กำลังเริ่มโหมดทดสอบ', s:'ถ่ายสำเนาไฟล์ทั้งไฟล์เก็บไว้ก่อน ประมาณ 30 วินาที', c:'warn'},
+    adminTestEnd:{b:'กำลังรีเซ็ต…', t:'กำลังจบการทดสอบ', s:'สำรองผลทดสอบ ย้ายไฟล์ทดสอบไปถังขยะ คืนข้อมูลก่อนทดสอบ ประมาณ 1–2 นาที อย่าปิดหน้านี้', c:'warn'},
+    loadTestPrepare:{b:'กำลังเตรียม…', t:'กำลังเตรียมการทดสอบ', s:'ออกรหัสผู้แข่งขันและลิงก์กรอกคะแนนทดสอบ', c:'calc'},
+    loadTestCheck:{b:'กำลังตรวจ…'},
+    backupPackPdf:{b:'กำลังทำ PDF…', t:'กำลังทำชุดสำรองวันแข่ง', s:'รายชื่อ ใบให้คะแนน ใบสรุปผล แยกรายการ', c:'load'},
     importRegs:function(a){ return a[2] ? {b:'กำลังบันทึก…'} : {b:'กำลังตรวจ…', t:'กำลังตรวจรายชื่อในไฟล์', s:'ตรวจรหัสรายการ ชั้น โควตา และการแข่งพร้อมกัน', c:'calc'}; },
     judgeCertificates:{t:'กำลังสร้างเกียรติบัตรกรรมการ', s:'อาจใช้เวลา 1–2 นาที อย่าปิดหน้านี้', c:'warn'}, resetJudge:{b:'กำลังออกลิงก์ใหม่…'}, disableJudge:{b:'กำลังยกเลิก…'},
     issueRoomCode:{b:'กำลังออกรหัส…'}, impersonateRoom:{b:'กำลังเปิด…'},
@@ -287,7 +294,7 @@
   }
   function askText(msg, value){
     return new Promise(function(resolve){
-      var o = modal('<label for="mTx" style="font-size:17px;font-weight:700">' + esc(msg) + '</label>' +
+      var o = modal('<label for="mTx" style="font-size:17px;font-weight:700;white-space:pre-line">' + esc(msg) + '</label>' +
         '<input id="mTx" style="margin:10px 0 16px;width:100%" value="' + esc(value || '') + '">' +
         '<div class="row"><button class="btn btn-primary" id="mOk">ตกลง</button><button class="btn" id="mNo">ยกเลิก</button></div>');
       var done = function(v){ closeModal(); resolve(v); };
@@ -395,7 +402,7 @@
   var DETC = {}, JL = null, LAST = 0;
   function hhmm(){ var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
   /* วาดใหม่ได้ไหม: ไม่วาดทับตอนเปิดหน้าต่าง กำลังพิมพ์ หรือปุ่มกำลังทำงาน */
-  function calm(){ var a = document.activeElement; return !$('modal') && !$('ldOv') && !document.querySelector('.is-busy') && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && $('app').contains(a)); }
+  function calm(){ var a = document.activeElement; return !(typeof LT !== 'undefined' && LT.running) && UI.tab !== 'tools' && !$('modal') && !$('ldOv') && !document.querySelector('.is-busy') && !(a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName) && $('app').contains(a)); }
   function stamp(){ LAST = Date.now(); var t = $('upd'); if(t) t.textContent = 'อัปเดต ' + hhmm(); }
   /* อัปเดตเงียบ: ทุก 30 วิ ตอนหน้าเปิดอยู่ และทันทีที่สลับกลับมาที่แท็บนี้ */
   function quietRefresh(){
@@ -440,9 +447,9 @@
     $('out').onclick = function(){ api('logout', APP.token); APP.token = ''; renderLogin(); };
     $('rf').onclick = function(){ run($('rf'), api('adminOverview', APP.token)).then(function(o){ O = o; stamp(); render(); }).catch(function(){}); };
     $('bk').onclick = function(){ run($('bk'), api('backupFromWeb', APP.token), 'สำรองข้อมูลแล้ว').then(function(t){ O.lastBackup = t; render(); }).catch(function(){}); };
-    Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function(b){ b.onclick = function(){ UI.tab = b.dataset.t; UI.ev = null; render(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-t]'), function(b){ b.onclick = function(){ if(LT.running){ toast('กำลังทดสอบกรอกคะแนนอยู่ กด หยุด ก่อน', true); return; } UI.tab = b.dataset.t; UI.ev = null; render(); }; });
     if(UI.ev) return openEvent(UI.ev);
-    ({ events: viewEvents, judges: viewJudges, rooms: viewRooms, imp: viewImport, log: viewLog })[UI.tab]();
+    ({ events: viewEvents, judges: viewJudges, rooms: viewRooms, imp: viewImport, log: viewLog, tools: viewTools })[UI.tab]();
   }
   function stat(t, n, s){ return '<div class="card stat"><div class="muted small">' + t + '</div><div class="display">' + n + '</div><div class="small muted">' + s + '</div></div>'; }
   function appUrl(){ return APP.front(); }
@@ -451,7 +458,7 @@
     var lv = [['all','ทั้งหมด'],['P','ประถม'],['L','ม.ต้น'],['U','ม.ปลาย']];
     var rows = O.events.filter(function(e){ return UI.level === 'all' || LEVEL[UI.level] === e.levelName; });
     $('view').innerHTML = '<section class="soft" style="padding:0;overflow:hidden"><div class="row between" style="padding:16px 22px"><div class="row">' + lv.map(function(l){ return '<button class="btn btn-sm' + (UI.level === l[0] ? ' btn-accent' : '') + '" data-lv="' + l[0] + '">' + l[1] + '</button>'; }).join('') + '</div>' +
-      (O.me.role === 'admin' ? '<button class="btn btn-sm" id="allc">ออกรหัสผู้แข่งขันทุกรายการ</button>' : '') + '</div><div class="scroll-x"><table class="t"><thead><tr><th>รายการ</th><th>เวลา/สนาม</th><th class="c">สมัคร</th><th class="c">กรรมการ</th><th style="min-width:120px">ความคืบหน้า</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
+'<div class="row" style="gap:6px">' + (O.me.role === 'admin' ? '<button class="btn btn-sm" id="allc">ออกรหัสผู้แข่งขันทุกรายการ</button>' : '') + '<button class="btn btn-sm" id="bkall" title="PDF กระดาษสำรอง 1 ไฟล์ต่อรายการ">ชุดสำรองวันแข่ง (PDF)</button><button class="btn btn-sm" id="bkxl" title="ใช้คำนวณผลเมื่อระบบล่ม">Excel คำนวณผลออฟไลน์</button></div></div><div class="scroll-x"><table class="t"><thead><tr><th>รายการ</th><th>เวลา/สนาม</th><th class="c">สมัคร</th><th class="c">กรรมการ</th><th style="min-width:120px">ความคืบหน้า</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
       rows.map(function(e){
         var p = e.progress === null ? '' : '<div class="bar' + (e.progress >= 1 ? ' full' : '') + '"><i style="width:' + Math.round(e.progress * 100) + '%"></i></div>';
         return '<tr><td><b>' + e.act + '. ' + esc(e.name) + '</b><div class="small muted">' + esc(e.levelName) + ' · ' + esc(e.scoring) + '</div></td><td class="small">' + (e.start ? esc(e.start + '–' + e.end) : '') + (e.slot ? (e.start ? ' · ' : '') + 'ช่วง' + esc(e.slot) : (e.start ? '' : '<span class="muted">ยังไม่กำหนด</span>')) + '<div class="muted">' + esc(e.venue) + '</div></td>' +
@@ -459,6 +466,8 @@
       }).join('') + '</tbody></table></div></section>';
     Array.prototype.forEach.call(document.querySelectorAll('[data-lv]'), function(b){ b.onclick = function(){ UI.level = b.dataset.lv; viewEvents(); }; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-ev]'), function(b){ b.onclick = function(){ UI.ev = b.dataset.ev; openEvent(UI.ev); }; });
+    $('bkall').onclick = function(){ backupPackAll($('bkall')); };
+    $('bkxl').onclick = function(){ calcExcel($('bkxl')); };
     if($('allc')) $('allc').onclick = function(){ askConfirm('ออกรหัสผู้แข่งขันแบบสุ่มให้ทุกทีมที่ยังไม่มีรหัส ทุกรายการ ?').then(function(ok){ if(ok) run($('allc'), api('assignAllCodes', APP.token), 'ออกรหัสแล้ว').then(function(o){ O = o; render(); }).catch(function(){}); }); };
   }
 
@@ -490,9 +499,10 @@
       (!d.approved ? '<button class="btn btn-sm btn-accent" id="calc">คำนวณผล</button>' : '') +
       (!d.approved && anyRes && !needTb ? '<button class="btn btn-sm btn-primary" id="appr">✓ อนุมัติผลและส่งเข้าคิวประกาศ</button>' : '') +
       (d.approved ? '<button class="btn btn-sm btn-accent" id="cert">เกียรติบัตรรายการนี้</button>' : '') +
-      (d.judges.length ? '<button class="btn btn-sm" id="jcard">ซองกรรมการ PDF</button><button class="btn btn-sm" id="jcert">เกียรติบัตรกรรมการ</button>' : '') +
+      (d.judges.length ? '<button class="btn btn-sm" id="jcard">ซองกรรมการ PDF</button>' : '') + '<button class="btn btn-sm" id="bk1" title="รายชื่อ-รหัส ใบให้คะแนน ใบสรุปผล เบอร์ติดต่อ">ชุดสำรอง PDF</button>' + (d.judges.some(function(j){ return j.named; }) || (d.crew || []).length ? '<button class="btn btn-sm" id="jcert">เกียรติบัตรกรรมการ</button>' : '') +
       (d.approved && O.me.role === 'admin' ? '<button class="btn btn-sm btn-danger" id="unap">ยกเลิกการอนุมัติ</button>' : '') + '</div>';
-    html += '<div class="small muted" style="margin-bottom:6px">กรรมการ: ' + (d.judges.length ? d.judges.map(function(j){ return 'คนที่ ' + j.order + ' ' + esc(j.name) + (j.status !== 'ใช้งาน' ? ' (ยกเลิก)' : ''); }).join(' · ') : 'ยังไม่มี') + '</div>';
+    html += '<div class="small muted" style="margin-bottom:2px">ลิงก์กรอกคะแนน (' + d.judges.filter(function(j){ return j.status === 'ใช้งาน'; }).length + '/' + ev.judges + '): ' + (d.judges.length ? d.judges.map(function(j){ return 'คนที่ ' + j.order + ' ' + (j.named ? esc(j.name) : '<i>ไม่ระบุชื่อ</i>') + (j.status !== 'ใช้งาน' ? ' (ยกเลิก)' : ''); }).join(' · ') : 'ยังไม่มี') + '</div>' +
+      '<div class="small muted" style="margin-bottom:6px">รายชื่อกรรมการ (ไว้ออกเกียรติบัตร ไม่มีลิงก์): ' + ((d.crew || []).filter(function(j){ return j.status === 'ใช้งาน'; }).map(function(j){ return esc(j.name); }).join(' · ') || '–') + '</div>';
     html += '<div class="scroll-x"><table class="t"><thead><tr><th>รหัส</th><th>ผู้แข่งขัน</th>' + (isBracket ? '' : d.judges.map(function(j){ return '<th class="c">กก.' + j.order + '</th>'; }).join('') + '<th class="c">ผล</th>') + '<th>เหรียญ</th><th class="c">อันดับ</th>' + (needTb || d.entries.some(function(x){ return x.result && x.result.tiebreak !== null; }) ? '<th>แข่งเพิ่ม</th>' : '') + '</tr></thead><tbody>' +
       d.entries.map(function(x){
         var r = x.result;
@@ -512,7 +522,8 @@
     $('view').innerHTML = html;
     $('back').onclick = function(){ UI.ev = null; render(); quietRefresh(); }; // กลับทันทีด้วยข้อมูลที่มี แล้วอัปเดตตามหลัง
     $('codes').onclick = function(){ run($('codes'), api('assignCodes', APP.token, ev.id), 'ออกรหัสแล้ว').then(function(nd){ DET = nd; renderEvent(); }).catch(function(){}); };
-    $('addj').onclick = function(){ judgeForm(ev.id, d.judges.length + 1); };
+    $('bk1').onclick = function(){ backupPackOne($('bk1'), ev.id); };
+    $('addj').onclick = function(){ judgeForm(ev.id, d.judges.length + 1, d.judges.filter(function(j){ return j.status === 'ใช้งาน'; }).length < ev.judges); };
     var coded = d.entries.filter(function(x){ return x.code; });
     var head = '<h2>' + esc(ev.name) + ' · ' + esc(ev.levelName) + '</h2><div style="margin-bottom:10px">' + esc(O.info.name) + (ev.venue ? ' · สนาม ' + esc(ev.venue) : '') + (ev.start ? ' · เวลา ' + esc(ev.start) : '') + '</div>';
     $('prl').onclick = function(){
@@ -641,26 +652,54 @@
     }; });
   }
 
-  function judgeForm(eventId, order){
-    var opts = O.events.map(function(e){ return '<option value="' + e.id + '"' + (e.id === eventId ? ' selected' : '') + '>' + esc(e.act + '. ' + e.name + ' · ' + e.levelName) + '</option>'; }).join('');
-    modal('<h3 style="font-size:20px;margin-bottom:12px">เพิ่มกรรมการ</h3><form id="jf" class="stack"><div class="field"><label for="jn">ชื่อ-นามสกุล</label><input id="jn" required></div>' +
+  var TYPE_HELP = '<div class="small muted" style="margin-top:4px"><b>ลิงก์กรอกคะแนน</b> = มีลิงก์ + PIN ไว้กรอกคะแนน ไม่ต้องใส่ชื่อก็ได้ (ระบบแสดงว่า "กรรมการตัดสินรายการ … ระดับ …" ใครถือซองก็กรอกได้)<br><b>รายชื่อกรรมการ</b> = ไม่มีลิงก์ ไว้ออกเกียรติบัตรเท่านั้น</div>';
+  function typePick(id, scorer){
+    return '<div class="field"><label>แบบ</label><div class="row" style="gap:6px"><label class="chip' + (scorer ? ' b' : '') + '" style="cursor:pointer"><input type="radio" name="' + id + '" value="1"' + (scorer ? ' checked' : '') + '> ลิงก์กรอกคะแนน</label>' +
+      '<label class="chip' + (!scorer ? ' b' : '') + '" style="cursor:pointer"><input type="radio" name="' + id + '" value="0"' + (!scorer ? ' checked' : '') + '> รายชื่อกรรมการ</label></div>' + TYPE_HELP + '</div>';
+  }
+  function typeVal(id){ var c = document.querySelector('input[name="' + id + '"]:checked'); return !c || c.value === '1'; }
+  function evById(id){ return O.events.filter(function(e){ return e.id === id; })[0]; }
+  function judgeForm(eventId, order, scorer){
+    if(scorer === undefined){ var e0 = evById(eventId); scorer = !e0 || (e0.judgesSet || 0) < (e0.judgesNeed || 1); }
+    var opts = O.events.map(function(e){ return '<option value="' + e.id + '"' + (e.id === eventId ? ' selected' : '') + '>' + esc(e.act + '. ' + e.name + ' · ' + e.levelName) + ' (กรอกคะแนน ' + (e.judgesNeed || 1) + ' คน)</option>'; }).join('');
+    modal('<h3 style="font-size:20px;margin-bottom:12px">เพิ่มกรรมการ</h3><form id="jf" class="stack">' + typePick('jt', scorer) +
+      '<div class="field"><label for="jn" id="jnl">ชื่อ-นามสกุล</label><input id="jn"></div>' +
       '<div class="field"><label for="jg">สังกัด (ขึ้นบนเกียรติบัตรกรรมการ ไม่บังคับ)</label><input id="jg" placeholder="เช่น โรงเรียนบาลีสาธิตศึกษา"></div>' +
-      '<div class="field"><label for="je">รายการ</label><select id="je">' + opts + '</select></div><div class="field"><label for="jo">กรรมการคนที่</label><input id="jo" type="number" min="1" value="' + (order || 1) + '"></div>' +
-      '<div class="row"><button class="btn btn-primary" id="js" type="submit">✓ สร้างลิงก์และ PIN</button><button class="btn" type="button" onclick="closeModal()">ปิด</button></div></form>');
-    $('jf').onsubmit = function(e){ e.preventDefault(); run($('js'), api('createJudge', APP.token, { name: $('jn').value, org: $('jg').value, eventId: $('je').value, order: $('jo').value })).then(function(j){ JL = null; delete DETC[j.eventId]; showJudgeLink(j); }).catch(function(){}); };
+      '<div class="field"><label for="je">รายการ</label><select id="je">' + opts + '</select></div><div class="field" id="jof"><label for="jo">ลิงก์ของกรรมการคนที่</label><input id="jo" type="number" min="1" value="' + (order || 1) + '"></div>' +
+      '<div class="row"><button class="btn btn-primary" id="js" type="submit">✓ บันทึก</button><button class="btn" type="button" onclick="closeModal()">ปิด</button></div></form>');
+    var sync = function(){ var sc = typeVal('jt'); $('jof').classList.toggle('hidden', !sc); $('jnl').textContent = sc ? 'ชื่อ-นามสกุล (ไม่ใส่ก็ได้)' : 'ชื่อ-นามสกุล'; $('js').textContent = sc ? '✓ สร้างลิงก์และ PIN' : '✓ เพิ่มชื่อ'; Array.prototype.forEach.call(document.querySelectorAll('input[name="jt"]'), function(r){ r.parentNode.classList.toggle('b', r.checked); }); };
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="jt"]'), function(r){ r.onchange = sync; }); sync();
+    $('jf').onsubmit = function(e){ e.preventDefault();
+      var sc = typeVal('jt');
+      if(!sc && !$('jn').value.trim()){ toast('กรอกชื่อกรรมการ', true); return; }
+      run($('js'), api('createJudge', APP.token, { name: $('jn').value, org: $('jg').value, eventId: $('je').value, order: $('jo').value, scorer: sc })).then(function(j){
+        JL = null; delete DETC[j.eventId];
+        if(j.noLink){ closeModal(); toast('เพิ่มชื่อ ' + j.name + ' แล้ว'); if(UI.ev) openEvent(UI.ev); else viewJudges(); }
+        else showJudgeLink(j);
+      }).catch(function(){}); };
   }
 
-  /* แก้ชื่อ / คนที่ / สังกัด · ลบ (เฉพาะคนที่ยังไม่มีคะแนน) */
+  /* แก้ชื่อ / คนที่ / สังกัด / แบบ · ลบ (เฉพาะคนที่ยังไม่มีคะแนน) */
   function editJudge(j){
-    modal('<h3 style="font-size:20px;margin-bottom:4px">แก้ไขกรรมการ</h3><p class="small muted" style="margin-top:0">' + esc(j.eventName) + ' · ลิงก์และ PIN เดิมยังใช้ได้</p>' +
-      '<form id="ejf" class="stack"><div class="field"><label for="ejn">ชื่อ-นามสกุล</label><input id="ejn" value="' + esc(j.name) + '" required></div>' +
+    modal('<h3 style="font-size:20px;margin-bottom:4px">แก้ไขกรรมการ</h3><p class="small muted" style="margin-top:0">' + esc(j.eventName) + (j.scorer ? ' · ลิงก์และ PIN เดิมยังใช้ได้' : '') + '</p>' +
+      '<form id="ejf" class="stack">' + typePick('ejt', j.scorer) +
+      '<div class="field"><label for="ejn">ชื่อ-นามสกุล</label><input id="ejn" value="' + esc(j.name) + '"></div>' +
       '<div class="field"><label for="ejg">สังกัด (ขึ้นบนเกียรติบัตรกรรมการ)</label><input id="ejg" value="' + esc(j.org || '') + '"></div>' +
-      '<div class="field"><label for="ejo">กรรมการคนที่</label><input id="ejo" type="number" min="1" value="' + j.order + '"></div>' +
+      '<div class="field" id="ejof"><label for="ejo">ลิงก์ของกรรมการคนที่</label><input id="ejo" type="number" min="1" value="' + (j.order || 1) + '"></div>' +
       '<div class="row"><button class="btn btn-primary" id="ejs" type="submit">✓ บันทึก</button><button class="btn" type="button" onclick="closeModal()">ปิด</button>' +
-      (j.scored ? '<span class="small muted">บันทึกคะแนนแล้ว ' + j.scored + ' รายการ จึงลบไม่ได้ ใช้ "ยกเลิก" แทน</span>' : '<button class="btn btn-danger" id="ejd" type="button">ลบกรรมการ</button>') + '</div></form>');
-    $('ejf').onsubmit = function(e){ e.preventDefault(); run($('ejs'), api('updateJudge', APP.token, j.id, { name: $('ejn').value, org: $('ejg').value, order: $('ejo').value }), 'บันทึกแล้ว').then(function(l){ JL = l; delete DETC[j.eventId]; closeModal(); drawJudges(); }).catch(function(){}); };
+      (j.scored ? '<span class="small muted">บันทึกคะแนนแล้ว ' + j.scored + ' รายการ จึงลบหรือเปลี่ยนเป็นรายชื่อไม่ได้ ใช้ "ยกเลิก" แทน</span>' : '<button class="btn btn-danger" id="ejd" type="button">ลบ</button>') + '</div></form>');
+    var sync = function(){ var sc = typeVal('ejt'); $('ejof').classList.toggle('hidden', !sc); Array.prototype.forEach.call(document.querySelectorAll('input[name="ejt"]'), function(r){ r.parentNode.classList.toggle('b', r.checked); }); };
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="ejt"]'), function(r){ r.onchange = sync; }); sync();
+    $('ejf').onsubmit = function(e){ e.preventDefault();
+      var sc = typeVal('ejt');
+      if(!sc && !$('ejn').value.trim()){ toast('รายชื่อกรรมการต้องมีชื่อ', true); return; }
+      var go = function(){ run($('ejs'), api('updateJudge', APP.token, j.id, { name: $('ejn').value, org: $('ejg').value, order: $('ejo').value, scorer: sc }), 'บันทึกแล้ว').then(function(r){ JL = r.list; delete DETC[j.eventId]; if(r.issued){ showJudgeLink(r.issued); return; } closeModal(); if(UI.ev) openEvent(UI.ev); else drawJudges(); }).catch(function(){}); };
+      if(j.scorer && !sc) askConfirm('เปลี่ยนเป็นรายชื่อกรรมการ ? ลิงก์และ PIN ของคนนี้จะใช้ไม่ได้', 'เปลี่ยน').then(function(ok){ if(ok) go(); else editJudge(j); });
+      else go();
+    };
     if($('ejd')) $('ejd').onclick = function(){
-      askConfirm('ลบ "' + j.name + '" ออกจากรายการ ' + j.eventName + ' ? ลิงก์ของคนนี้จะใช้ไม่ได้', 'ลบกรรมการ').then(function(ok){
+      var nm = j.name || j.display;
+      askConfirm('ลบ "' + nm + '" ออกจากรายการ ' + j.eventName + ' ?' + (j.scorer ? ' ลิงก์ของคนนี้จะใช้ไม่ได้' : ''), 'ลบ').then(function(ok){
         if(!ok) return editJudge(j);
         api('deleteJudge', APP.token, j.id).then(function(l){ JL = l; delete DETC[j.eventId]; toast('ลบแล้ว'); drawJudges(); }).catch(function(e){ toast(e.message, true); });
       });
@@ -674,7 +713,7 @@
   }
 
   function showJudgeLink(j){
-    var msg = 'เรียน ' + j.name + '\nลิงก์กรอกคะแนน ' + j.eventName + '\n' + j.link + '\nPIN: ' + j.pin;
+    var msg = (/^กรรมการตัดสิน/.test(j.name) ? j.name : 'เรียน ' + j.name + '\nลิงก์กรอกคะแนน ' + j.eventName) + '\n' + j.link + '\nPIN: ' + j.pin;
     modal('<h3 style="font-size:20px;margin-bottom:8px">ลิงก์สำหรับ ' + esc(j.name) + '</h3><p class="small muted">' + esc(j.eventName) + ' · PIN จะแสดงครั้งเดียว ส่งให้กรรมการตอนนี้</p>' +
       '<div class="linkbox">' + esc(j.link) + '</div><div class="row" style="margin:12px 0"><span class="muted">PIN</span><span class="display" style="font-size:34px;letter-spacing:6px">' + esc(j.pin) + '</span></div>' +
       '<div class="row"><button class="btn btn-primary" id="cp">คัดลอกข้อความส่ง LINE</button><button class="btn" onclick="closeModal();' + (UI.ev ? 'openEvent(UI.ev)' : 'JL = null; viewJudges()') + '">เสร็จ</button></div>');
@@ -684,6 +723,7 @@
 
   /* ---------- กรรมการ: ค้นหา / กรอง / เรียง / เลือกหลายคน ---------- */
   var JF = (function(){ try { return JSON.parse(localStorage.getItem('jf') || 'null'); } catch(e){ return null; } })() || { q: '', lv: 'all', ev: '', st: 'all', sort: 'ev', dir: 1 };
+  if(!JF.tp) JF.tp = 'all';
   var JSEL = {}, JPIN = {};
   function saveJF(){ try { localStorage.setItem('jf', JSON.stringify(JF)); } catch(e){} }
   function viewJudges(){
@@ -700,46 +740,70 @@
       if(JF.lv !== 'all' && j.level !== JF.lv) return false;
       if(JF.ev && j.eventId !== JF.ev) return false;
       if(JF.st !== 'all' && j.status !== JF.st) return false;
-      if(q && (j.name + ' ' + (j.org || '') + ' ' + j.eventName).toLowerCase().indexOf(q) < 0) return false;
+      if(JF.tp === 'sc' && !j.scorer) return false; if(JF.tp === 'crew' && j.scorer) return false; if(JF.tp === 'nopin' && (!j.scorer || j.pin || j.status !== 'ใช้งาน')) return false;
+      if(q && ((j.display || j.name) + ' ' + (j.org || '') + ' ' + j.eventName).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
-    var key = { name: function(j){ return j.name; }, ev: function(j){ return eo[j.eventId] === undefined ? 999 : eo[j.eventId]; }, order: function(j){ return j.order; }, st: function(j){ return j.status; } }[JF.sort];
+    var key = { name: function(j){ return j.name || '\uffff'; }, ev: function(j){ return eo[j.eventId] === undefined ? 999 : eo[j.eventId]; }, order: function(j){ return j.order || 99; }, st: function(j){ return j.status; } }[JF.sort];
     rows.sort(function(a, b){
       var x = key(a), y = key(b), c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'th');
-      if(!c && JF.sort === 'ev') c = a.order - b.order;
+      if(!c && JF.sort === 'ev') c = (a.order || 99) - (b.order || 99);
       return c * JF.dir;
     });
     return rows;
   }
   function drawJudges(){
     var list = JL || [];
+    var nopin = list.filter(function(j){ return j.scorer && j.status === 'ใช้งาน' && !j.pin; }).length;
+    var have = {}; list.forEach(function(j){ if(j.scorer && j.status === 'ใช้งาน') have[j.eventId] = (have[j.eventId] || 0) + 1; });
+    var short = O.events.filter(function(e){ return (have[e.id] || 0) < (e.judgesNeed || 1); }).length;
     var evOpts = O.events.filter(function(e){ return JF.lv === 'all' || e.level === JF.lv; });
     if(JF.ev && !evOpts.some(function(e){ return e.id === JF.ev; })) JF.ev = '';
     var th = function(k, label, cls){ return '<th class="' + (cls || '') + '"><button class="sortb" data-sort="' + k + '">' + label + (JF.sort === k ? (JF.dir > 0 ? ' ▲' : ' ▼') : '') + '</button></th>'; };
     $('view').innerHTML = '<section class="soft" id="jtab" style="padding:0;overflow:hidden">' +
-      '<div class="row between" style="padding:16px 22px 8px"><h2 style="font-size:20px">กรรมการทั้งหมด · ' + list.length + '</h2>' +
+      '<div class="row between" style="padding:16px 22px 8px"><div><h2 style="font-size:20px">กรรมการทั้งหมด · ' + list.length + '</h2><div class="small muted">ลิงก์กรอกคะแนน ' + list.filter(function(j){ return j.scorer && j.status === 'ใช้งาน'; }).length + ' · รายชื่อกรรมการ ' + list.filter(function(j){ return !j.scorer && j.status === 'ใช้งาน'; }).length + ' · ลิงก์ที่ยังไม่มี PIN ' + nopin + ' · รายการที่ลิงก์ยังไม่ครบ ' + short + '</div></div>' +
         '<div class="row"><button class="btn btn-sm" id="jimp">นำเข้าจาก Excel</button><button class="btn btn-sm btn-accent" id="addj">เพิ่มกรรมการ</button></div></div>' +
+      '<div class="row" style="padding:0 22px 10px;gap:6px"><span class="small muted">ออกลิงก์ทีละหลายคน:</span>' +
+        '<button class="btn btn-sm" id="jslots"' + (short ? '' : ' disabled') + '>สร้างลิงก์กรอกคะแนนที่ยังขาด' + (short ? ' (' + short + ' รายการ)' : '') + '</button>' +
+        '<button class="btn btn-sm" id="jmiss"' + (nopin ? '' : ' disabled') + '>ออกลิงก์ให้คนที่ยังไม่มี PIN' + (nopin ? ' (' + nopin + ')' : '') + '</button>' +
+        '<button class="btn btn-sm" id="jre">ออกลิงก์ใหม่ที่เลือก</button></div>' +
       '<div class="row jfilter" style="padding:0 22px 10px">' +
         '<input id="jq" placeholder="ค้นหาชื่อ / สังกัด / รายการ" value="' + esc(JF.q) + '" style="flex:2 1 200px">' +
         '<select id="jlv" style="flex:1 1 120px">' + [['all','ทุกระดับ'],['P','ประถม'],['L','ม.ต้น'],['U','ม.ปลาย']].map(function(l){ return '<option value="' + l[0] + '"' + (JF.lv === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select>' +
         '<select id="jev" style="flex:2 1 200px"><option value="">ทุกรายการ</option>' + evOpts.map(function(e){ return '<option value="' + e.id + '"' + (JF.ev === e.id ? ' selected' : '') + '>' + esc(e.act + '. ' + e.name + ' · ' + e.levelName) + '</option>'; }).join('') + '</select>' +
+        '<select id="jtp" style="flex:1 1 150px">' + [['all','ทุกแบบ'],['sc','ลิงก์กรอกคะแนน'],['crew','รายชื่อกรรมการ'],['nopin','ลิงก์ที่ยังไม่มี PIN']].map(function(l){ return '<option value="' + l[0] + '"' + (JF.tp === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select>' +
         '<select id="jst" style="flex:1 1 120px">' + [['all','ทุกสถานะ'],['ใช้งาน','ใช้งาน'],['ยกเลิก','ยกเลิก']].map(function(l){ return '<option value="' + l[0] + '"' + (JF.st === l[0] ? ' selected' : '') + '>' + l[1] + '</option>'; }).join('') + '</select>' +
       '</div>' +
       '<div class="row jbulk" style="padding:8px 22px;background:var(--bg);border-top:2px dashed var(--track)"><span class="small" id="jcount"></span><span class="grow"></span>' +
         '<button class="btn btn-sm" id="jpdf">ซองกรรมการ PDF</button><button class="btn btn-sm btn-danger" id="jdel">ลบที่เลือก</button><button class="btn btn-sm" id="jcall">เกียรติบัตรกรรมการทั้งหมด</button></div>' +
-      '<div class="scroll-x"><table class="t"><thead><tr><th style="width:36px"><input type="checkbox" id="jall" aria-label="เลือกทั้งหมดที่แสดง"></th>' + th('name','ชื่อ') + th('ev','รายการ') + th('order','คนที่','c') + th('st','สถานะ') + '<th>PIN</th><th></th></tr></thead><tbody id="jbody"></tbody></table></div>' +
-      '<p class="small muted" style="padding:6px 22px 14px">ติ๊กเลือกแล้วกด "ซองกรรมการ PDF" หรือ "ลบที่เลือก" · ไม่ติ๊กเลย = ใช้ทุกคนที่แสดงอยู่ (ตามตัวกรอง) · ลบได้เฉพาะคนที่ยังไม่มีคะแนน · PIN จดไว้ในแท็บ รหัสผ่านสำหรับแจก</p></section>';
+      '<div class="scroll-x"><table class="t"><thead><tr><th style="width:36px"><input type="checkbox" id="jall" aria-label="เลือกทั้งหมดที่แสดง"></th>' + th('name','ชื่อ') + th('ev','รายการ') + '<th>แบบ</th>' + th('order','คนที่','c') + th('st','สถานะ') + '<th>PIN</th><th></th></tr></thead><tbody id="jbody"></tbody></table></div>' +
+      '<p class="small muted" style="padding:6px 22px 14px">ติ๊กเลือกแล้วกด "ซองกรรมการ PDF" หรือ "ลบที่เลือก" · ไม่ติ๊กเลย = ใช้ทุกคนที่แสดงอยู่ (ตามตัวกรอง) · ซอง PDF มีเฉพาะลิงก์กรอกคะแนน · ลบได้เฉพาะคนที่ยังไม่มีคะแนน · PIN จดไว้ในแท็บ รหัสผ่านสำหรับแจก</p></section>';
     var redraw = function(){ saveJF(); drawJudgeRows(); };
     $('jq').oninput = function(){ JF.q = $('jq').value; redraw(); };
     $('jlv').onchange = function(){ JF.lv = $('jlv').value; saveJF(); drawJudges(); };
     $('jev').onchange = function(){ JF.ev = $('jev').value; redraw(); };
     $('jst').onchange = function(){ JF.st = $('jst').value; redraw(); };
+    $('jtp').onchange = function(){ JF.tp = $('jtp').value; redraw(); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-sort]'), function(b){ b.onclick = function(){ var k = b.dataset.sort; if(JF.sort === k) JF.dir = -JF.dir; else { JF.sort = k; JF.dir = 1; } saveJF(); drawJudges(); }; });
     $('jall').onchange = function(){ judgeRows().forEach(function(j){ if($('jall').checked) JSEL[j.id] = 1; else delete JSEL[j.id]; }); drawJudgeRows(); };
     $('addj').onclick = function(){ judgeForm(JF.ev || '', 1); };
     $('jimp').onclick = judgeImport;
+    var bulkDone = function(btn, r, what){
+      JL = r.list; DETC = {}; JSEL = {}; r.ids.forEach(function(id){ JSEL[id] = 1; }); drawJudges();
+      if(!r.done){ toast('ไม่มีอะไรต้องทำ'); return; }
+      modal('<h3 style="font-size:20px;margin-bottom:6px">' + what + ' ' + r.done + ' ลิงก์</h3><p class="muted" style="margin-top:0">ลิงก์และ PIN จดไว้ในแท็บ รหัสผ่านสำหรับแจก แล้ว · ลิงก์ชุดนี้ถูกติ๊กเลือกไว้ให้</p>' +
+        '<div class="row"><button class="btn btn-primary" id="bkpdf">ทำ PDF ซองของลิงก์ชุดนี้</button><button class="btn" onclick="closeModal()">เสร็จ</button></div>');
+      $('bkpdf').onclick = function(){ judgeCards($('bkpdf'), { ids: r.ids }); };
+    };
+    $('jslots').onclick = function(){ askConfirm('สร้างลิงก์กรอกคะแนน (ไม่ระบุชื่อ) ให้ครบตามจำนวนที่แต่ละรายการกำหนด ' + short + ' รายการ ?', 'สร้างลิงก์').then(function(ok){ if(ok) run($('jslots'), api('bulkJudgeLinks', APP.token, 'slots')).then(function(r){ bulkDone($('jslots'), r, 'สร้างลิงก์ใหม่'); }).catch(function(){}); }); };
+    $('jmiss').onclick = function(){ askConfirm('ออกลิงก์และ PIN ให้ลิงก์กรอกคะแนนที่ยังไม่มี PIN ' + nopin + ' ลิงก์ ? (ลิงก์เดิมของคนเหล่านี้จะใช้ไม่ได้)', 'ออกลิงก์').then(function(ok){ if(ok) run($('jmiss'), api('bulkJudgeLinks', APP.token, 'missing')).then(function(r){ bulkDone($('jmiss'), r, 'ออกลิงก์แล้ว'); }).catch(function(){}); }); };
+    $('jre').onclick = function(){
+      var ids = selIds().filter(function(id){ var j = (JL || []).filter(function(x){ return x.id === id; })[0]; return j && j.scorer && j.status === 'ใช้งาน'; });
+      if(!ids.length){ toast('ติ๊กเลือกลิงก์กรอกคะแนนที่จะออกใหม่ก่อน', true); return; }
+      askConfirm('ออกลิงก์และ PIN ใหม่ ' + ids.length + ' ลิงก์ ? ลิงก์เดิมที่แจกไปแล้วจะใช้ไม่ได้ทันที', 'ออกใหม่ ' + ids.length + ' ลิงก์').then(function(ok){ if(ok) run($('jre'), api('bulkJudgeLinks', APP.token, 'selected', ids)).then(function(r){ bulkDone($('jre'), r, 'ออกลิงก์ใหม่แล้ว'); }).catch(function(){}); });
+    };
     $('jcall').onclick = function(){ judgeCert($('jcall'), ''); };
-    $('jpdf').onclick = function(){ var ids = selIds(); if(!ids.length) ids = judgeRows().filter(function(j){ return j.status === 'ใช้งาน'; }).map(function(j){ return j.id; }); if(!ids.length){ toast('ไม่มีกรรมการที่ใช้งานอยู่ในรายการที่แสดง', true); return; } judgeCards($('jpdf'), { ids: ids }); };
+    $('jpdf').onclick = function(){ var ok = {}; (JL || []).forEach(function(j){ if(j.scorer && j.status === 'ใช้งาน') ok[j.id] = 1; }); var ids = selIds().filter(function(id){ return ok[id]; }); if(!selIds().length) ids = judgeRows().filter(function(j){ return ok[j.id]; }).map(function(j){ return j.id; }); if(!ids.length){ toast('ไม่มีลิงก์กรอกคะแนนที่ใช้งานอยู่ในที่เลือก/ที่แสดง', true); return; } judgeCards($('jpdf'), { ids: ids }); };
     $('jdel').onclick = function(){
       var ids = selIds(); if(!ids.length){ toast('ติ๊กเลือกกรรมการที่จะลบก่อน', true); return; }
       askConfirm('ลบกรรมการที่เลือก ' + ids.length + ' คน ? ลิงก์ของคนเหล่านี้จะใช้ไม่ได้ (คนที่บันทึกคะแนนแล้วจะไม่ถูกลบ)', 'ลบ ' + ids.length + ' คน').then(function(ok){
@@ -757,12 +821,13 @@
     var rows = judgeRows(), byId = {};
     (JL || []).forEach(function(j){ byId[j.id] = j; });
     $('jbody').innerHTML = rows.length ? rows.map(function(j){
-      return '<tr' + (JSEL[j.id] ? ' class="sel"' : '') + '><td><input type="checkbox" data-pick="' + esc(j.id) + '"' + (JSEL[j.id] ? ' checked' : '') + ' aria-label="เลือก ' + esc(j.name) + '"></td>' +
-        '<td><b>' + esc(j.name) + '</b>' + (j.org ? '<div class="small muted">' + esc(j.org) + '</div>' : '') + '</td><td>' + esc(j.eventName) + '</td><td class="c">' + j.order + '</td>' +
+      return '<tr' + (JSEL[j.id] ? ' class="sel"' : '') + '><td><input type="checkbox" data-pick="' + esc(j.id) + '"' + (JSEL[j.id] ? ' checked' : '') + ' aria-label="เลือก ' + esc(j.name || j.display) + '"></td>' +
+        '<td>' + (j.name ? '<b>' + esc(j.name) + '</b>' : '<i class="muted">ไม่ระบุชื่อ</i>') + (j.org ? '<div class="small muted">' + esc(j.org) + '</div>' : '') + '</td><td>' + esc(j.eventName) + '</td>' +
+        '<td>' + (j.scorer ? '<span class="chip b" style="font-size:12px">ลิงก์กรอกคะแนน</span>' : '<span class="chip" style="font-size:12px">รายชื่อ</span>') + '</td><td class="c">' + (j.scorer ? j.order : '–') + '</td>' +
         '<td>' + (j.status === 'ใช้งาน' ? '<span class="chip st-ok">ใช้งาน</span>' : '<span class="chip">' + esc(j.status) + '</span>') + '</td>' +
-        '<td>' + (j.pin ? (JPIN[j.id] ? '<b class="display" style="font-size:18px;letter-spacing:2px">' + esc(j.pin) + '</b> <button class="btn btn-sm px" data-pin="' + esc(j.id) + '">ซ่อน</button>' : '<button class="btn btn-sm px" data-pin="' + esc(j.id) + '">ดู PIN</button>') : '<span class="small muted">ออกลิงก์ใหม่เพื่อจด PIN</span>') + '</td>' +
-        '<td style="white-space:nowrap"><button class="btn btn-sm" data-ej="' + esc(j.id) + '">แก้ไข</button> <button class="btn btn-sm" data-rs="' + esc(j.id) + '">ออกลิงก์ใหม่</button> ' + (j.status === 'ใช้งาน' ? '<button class="btn btn-sm btn-danger" data-ds="' + esc(j.id) + '">ยกเลิก</button>' : '') + '</td></tr>';
-    }).join('') : '<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">ไม่พบกรรมการตามตัวกรอง</td></tr>';
+        '<td>' + (!j.scorer ? '<span class="small muted">ไม่มีลิงก์</span>' : j.pin ? (JPIN[j.id] ? '<b class="display" style="font-size:18px;letter-spacing:2px">' + esc(j.pin) + '</b> <button class="btn btn-sm px" data-pin="' + esc(j.id) + '">ซ่อน</button>' : '<button class="btn btn-sm px" data-pin="' + esc(j.id) + '">ดู PIN</button>') : '<span class="small muted">ออกลิงก์ใหม่เพื่อจด PIN</span>') + '</td>' +
+        '<td style="white-space:nowrap"><button class="btn btn-sm" data-ej="' + esc(j.id) + '">แก้ไข</button> ' + (j.scorer ? '<button class="btn btn-sm" data-rs="' + esc(j.id) + '">ออกลิงก์ใหม่</button> ' : '') + (j.status === 'ใช้งาน' ? '<button class="btn btn-sm btn-danger" data-ds="' + esc(j.id) + '">ยกเลิก</button>' : '') + '</td></tr>';
+    }).join('') : '<tr><td colspan="8" class="muted" style="text-align:center;padding:24px">ไม่พบกรรมการตามตัวกรอง</td></tr>';
     var n = selIds().length;
     $('jcount').textContent = 'แสดง ' + rows.length + ' จาก ' + (JL || []).length + ' คน' + (n ? ' · เลือกไว้ ' + n + ' คน' : '');
     $('jpdf').textContent = 'ซองกรรมการ PDF' + (n ? ' (' + n + ' คนที่เลือก)' : ' (ที่แสดงอยู่)');
@@ -787,13 +852,17 @@
 
   /* ---------- นำเข้ากรรมการจาก Excel ---------- */
   function judgeTemplate(){
-    var rows = [['รหัสรายการ', 'ชื่อรายการ (ไว้ดู ไม่ต้องแก้)', 'ชื่อ-นามสกุล', 'กรรมการคนที่', 'สังกัด']];
-    O.events.forEach(function(e){ rows.push([e.id, e.act + '. ' + e.name + ' · ' + e.levelName, '', '', '']); });
-    saveXlsx('แม่แบบนำเข้ากรรมการ.xlsx', [{ name: 'กรรมการ', rows: rows, widths: [10, 48, 28, 12, 30] }]).catch(function(e){ toast(e.message, true); });
+    var head = ['รหัสรายการ', 'ชื่อรายการ (ไว้ดู ไม่ต้องแก้)', 'กรอกคะแนนกี่คน (ไว้ดู ไม่ต้องแก้)'];
+    for(var k = 1; k <= 5; k++) head.push('คนที่' + k + ' ชื่อ', 'คนที่' + k + ' สังกัด');
+    var rows = [head];
+    O.events.forEach(function(e){ var r = [e.id, e.act + '. ' + e.name + ' · ' + e.levelName, e.judgesNeed || 1]; for(var k = 1; k <= 10; k++) r.push(''); rows.push(r); });
+    var help = [['วิธีกรอก'], ['1 แถว = 1 รายการ ใส่ชื่อกรรมการได้สูงสุด 5 คน (คนที่1–คนที่5) พร้อมสังกัด (ไม่บังคับ)'], ['รายการที่ "กรอกคะแนน 1 คน" (วัดผล เอแม็ท ฯลฯ): ทุกชื่อเป็นรายชื่อกรรมการไว้ออกเกียรติบัตร และระบบสร้างลิงก์กรอกคะแนนไม่ระบุชื่อให้ 1 ลิงก์ ใครถือซองก็กรอกได้'],
+      ['รายการที่ "กรอกคะแนน N คน": คนที่1..N ได้ลิงก์กรอกคะแนนของตัวเอง (มีชื่อ) · คนที่เกิน N เป็นรายชื่อกรรมการ'], ['ช่องที่ว่างจะข้าม · นำเข้าซ้ำได้ ชื่อที่มีอยู่แล้วจะถูกข้าม · ถ้ามีลิงก์ไม่ระบุชื่อในตำแหน่งนั้นอยู่แล้ว ระบบใส่ชื่อให้ลิงก์เดิม (ลิงก์และ PIN เดิมใช้ต่อได้)']];
+    saveXlsx('แม่แบบนำเข้ากรรมการ.xlsx', [{ name: 'กรรมการ', rows: rows, widths: [10, 44, 12, 26, 22, 26, 22, 26, 22, 26, 22, 26, 22] }, { name: 'วิธีกรอก', rows: help, widths: [120] }]).catch(function(e){ toast(e.message, true); });
   }
   function judgeImport(){
     modal('<h3 style="font-size:20px;margin-bottom:4px">นำเข้ากรรมการจาก Excel</h3>' +
-      '<p class="small muted" style="margin-top:0">คอลัมน์: รหัสรายการ · ชื่อ-นามสกุล · กรรมการคนที่ (ว่างได้ ระบบเรียงให้) · สังกัด · ใน 1 รายการมีหลายคน ให้ใส่หลายแถว แถวที่ไม่มีชื่อจะถูกข้าม</p>' +
+      '<p class="small muted" style="margin-top:0">แม่แบบ: 1 แถว = 1 รายการ · คนที่1–5 ชื่อ + สังกัด · รายการกรอกคะแนนคนเดียว → ทุกชื่อเป็นรายชื่อกรรมการ + ลิงก์ไม่ระบุชื่อ 1 ลิงก์ · รายการกรอก N คน → คนที่1..N ได้ลิงก์ของตัวเอง คนที่เกินเป็นรายชื่อ · ไฟล์แบบเดิม (1 แถว = 1 คน คอลัมน์ รหัสรายการ / ชื่อ-นามสกุล / กรรมการคนที่ / สังกัด) ก็ยังใช้ได้</p>' +
       '<div class="stack" style="gap:10px"><button class="btn btn-sm" id="jtpl" style="align-self:flex-start">ดาวน์โหลดแม่แบบ (.xlsx)</button>' +
       '<div class="field"><label for="jfile">เลือกไฟล์ .xlsx / .csv</label><input id="jfile" type="file" accept=".xlsx,.xls,.csv"></div>' +
       '<div class="field"><label for="jpaste">หรือคัดลอกจาก Excel/ชีท (รวมแถวหัวคอลัมน์) แล้ววางที่นี่</label><textarea id="jpaste" rows="4" style="min-height:90px"></textarea></div>' +
@@ -804,34 +873,45 @@
       if(!f && !txt.trim()){ toast('เลือกไฟล์ หรือวางข้อมูลก่อน', true); return; }
       (f ? readTableFile(f) : Promise.resolve(parsePasted(txt))).then(function(t){
         var rows = tableToJudges(t);
-        if(!rows.length) throw new Error('ไม่พบแถวที่มีชื่อกรรมการ (ต้องมีหัวคอลัมน์ รหัสรายการ และ ชื่อ-นามสกุล)');
+        if(!rows.length) throw new Error('ไม่พบชื่อกรรมการในไฟล์ (ต้องมีหัวคอลัมน์ รหัสรายการ และ คนที่1 ชื่อ หรือ ชื่อ-นามสกุล)');
         return run($('jchk'), api('importJudges', APP.token, rows, false)).then(function(r){ showJudgePreview(rows, r); });
       }).catch(function(e){ toast(e.message, true); });
     };
   }
   function tableToJudges(t){
     if(!t.length) return [];
-    var h = t[0].map(function(x){ return String(x).trim(); });
-    var col = function(names){ for(var i = 0; i < names.length; i++){ var k = h.indexOf(names[i]); if(k >= 0) return k; } return -1; };
-    var ce = col(['รหัสรายการ']), cn = col(['ชื่อ-นามสกุล', 'ชื่อ', 'ชื่อกรรมการ']), co = col(['กรรมการคนที่', 'คนที่']), cg = col(['สังกัด']);
-    if(ce < 0 || cn < 0) throw new Error('ไม่พบหัวคอลัมน์ "รหัสรายการ" และ "ชื่อ-นามสกุล" ในแถวแรก');
+    var h = t[0].map(function(x){ return String(x).replace(/\s+/g, '').trim(); });
+    var col = function(names){ for(var i = 0; i < names.length; i++){ var k = h.indexOf(names[i].replace(/\s+/g, '')); if(k >= 0) return k; } return -1; };
+    var ce = col(['รหัสรายการ']);
+    if(ce < 0) throw new Error('ไม่พบหัวคอลัมน์ "รหัสรายการ" ในแถวแรก');
     var out = [];
-    t.slice(1).forEach(function(r){ var name = String(r[cn] || '').trim(); if(!name) return; out.push({ eventId: String(r[ce] || '').trim(), name: name, order: co < 0 ? '' : String(r[co] || '').trim(), org: cg < 0 ? '' : String(r[cg] || '').trim() }); });
+    var wide = [];
+    for(var k = 1; k <= 9; k++){ var cn = col(['คนที่' + k + 'ชื่อ', 'คนที่' + k, 'กรรมการคนที่' + k]); if(cn >= 0) wide.push({ k: k, n: cn, g: col(['คนที่' + k + 'สังกัด']) }); }
+    if(wide.length){
+      t.slice(1).forEach(function(r){ var ev = String(r[ce] || '').trim(); if(!ev) return; wide.forEach(function(w){ var name = String(r[w.n] || '').trim(); if(name) out.push({ eventId: ev, name: name, order: w.k, org: w.g < 0 ? '' : String(r[w.g] || '').trim() }); }); });
+      return out;
+    }
+    var cn1 = col(['ชื่อ-นามสกุล', 'ชื่อ', 'ชื่อกรรมการ']), co = col(['กรรมการคนที่', 'คนที่']), cg = col(['สังกัด']), ct = col(['กรอกคะแนน', 'แบบ']);
+    if(cn1 < 0) throw new Error('ไม่พบหัวคอลัมน์ "คนที่1 ชื่อ" หรือ "ชื่อ-นามสกุล" ในแถวแรก');
+    t.slice(1).forEach(function(r){ var name = String(r[cn1] || '').trim(); if(!name) return; var o = { eventId: String(r[ce] || '').trim(), name: name, order: co < 0 ? '' : String(r[co] || '').trim(), org: cg < 0 ? '' : String(r[cg] || '').trim() }; if(ct >= 0){ var tv = String(r[ct] || '').trim(); if(/^(ใช่|ลิงก์|กรอก)/.test(tv)) o.scorer = true; else if(/^(ไม่|รายชื่อ)/.test(tv)) o.scorer = false; } out.push(o); });
     return out;
   }
   function showJudgePreview(rows, r){
-    var bad = r.rows.filter(function(x){ return !x.ok; }).length;
-    $('jprev').innerHTML = '<div class="tile">ผ่าน <b>' + r.ok + '</b> คน' + (bad ? ' · <span style="color:var(--danger);font-weight:700">ไม่ผ่าน ' + bad + ' คน</span> (จะไม่ถูกนำเข้า)' : '') + '</div>' +
-      '<div class="scroll-x" style="max-height:44vh;overflow:auto"><table class="t"><thead><tr><th>ชื่อ</th><th>รายการ</th><th class="c">คนที่</th><th>ผลตรวจ</th></tr></thead><tbody>' +
-      r.rows.map(function(x){ return '<tr><td>' + esc(x.name) + (x.org ? '<div class="small muted">' + esc(x.org) + '</div>' : '') + '</td><td>' + esc(x.eventName || x.eventId) + '</td><td class="c">' + esc(x.order) + '</td><td>' + (x.ok ? '<span class="chip st-ok">ผ่าน</span>' : '<span style="color:var(--danger);font-weight:700">' + esc(x.msg) + '</span>') + '</td></tr>'; }).join('') +
-      '</tbody></table></div>' + (r.ok ? '<div class="row"><button class="btn btn-primary" id="jgo">✓ นำเข้า ' + r.ok + ' คน</button></div>' : '');
+    var bad = r.rows.filter(function(x){ return !x.ok && !x.skip; }).length;
+    var kind = function(x){ if(!x.ok) return x.skip ? '<span class="muted">' + esc(x.msg) + '</span>' : '<span style="color:var(--danger);font-weight:700">' + esc(x.msg) + '</span>';
+      if(x.auto) return '<span class="chip b">สร้างลิงก์ไม่ระบุชื่อ</span>'; if(x.fill) return '<span class="chip b">ใส่ชื่อให้ลิงก์เดิม</span>';
+      return x.scorer ? '<span class="chip b">ลิงก์กรอกคะแนน</span>' : '<span class="chip">รายชื่อกรรมการ</span>'; };
+    $('jprev').innerHTML = '<div class="tile">ลิงก์ใหม่ <b>' + r.links + '</b> · ใส่ชื่อให้ลิงก์เดิม <b>' + r.named + '</b> · รายชื่อกรรมการ <b>' + r.crew + '</b>' + (r.skipped ? ' · มีอยู่แล้ว ข้าม ' + r.skipped : '') + (bad ? ' · <span style="color:var(--danger);font-weight:700">ไม่ผ่าน ' + bad + '</span> (จะไม่ถูกนำเข้า)' : '') + '</div>' +
+      '<div class="scroll-x" style="max-height:44vh;overflow:auto"><table class="t"><thead><tr><th>ชื่อ</th><th>รายการ</th><th class="c">คนที่</th><th>จะเป็น</th></tr></thead><tbody>' +
+      r.rows.map(function(x){ return '<tr' + (!x.ok && !x.skip ? ' class="imp-bad"' : '') + '><td>' + (x.name ? esc(x.name) : '<i class="muted">ไม่ระบุชื่อ</i>') + (x.org ? '<div class="small muted">' + esc(x.org) + '</div>' : '') + '</td><td>' + esc(x.eventName || x.eventId) + '</td><td class="c">' + esc(x.scorer ? x.order : '–') + '</td><td>' + kind(x) + '</td></tr>'; }).join('') +
+      '</tbody></table></div>' + (r.ok ? '<div class="row"><button class="btn btn-primary" id="jgo">✓ นำเข้า ' + r.ok + ' รายการ</button></div>' : '');
     if($('jgo')) $('jgo').onclick = function(){
       run($('jgo'), api('importJudges', APP.token, rows, true)).then(function(res){
         JL = res.list; DETC = {}; JSEL = {}; res.ids.forEach(function(id){ JSEL[id] = 1; });
         closeModal(); if(UI.tab === 'judges' && !UI.ev) drawJudges();
-        modal('<h3 style="font-size:20px;margin-bottom:6px">นำเข้าแล้ว ' + res.created + ' คน</h3><p class="muted" style="margin-top:0">ลิงก์และ PIN จดไว้ในแท็บ รหัสผ่านสำหรับแจก แล้ว · คนที่เพิ่งนำเข้าถูกติ๊กเลือกไว้ให้</p>' +
-          '<div class="row"><button class="btn btn-primary" id="jgopdf">ทำ PDF ซองของคนที่เพิ่งนำเข้า</button><button class="btn" onclick="closeModal()">เสร็จ</button></div>');
-        $('jgopdf').onclick = function(){ judgeCards($('jgopdf'), { ids: res.ids }); };
+        modal('<h3 style="font-size:20px;margin-bottom:6px">นำเข้าแล้ว</h3><p class="muted" style="margin-top:0">ลิงก์ใหม่ ' + res.links + ' · ใส่ชื่อให้ลิงก์เดิม ' + res.named + ' · รายชื่อกรรมการ ' + res.crew + '<br>ลิงก์และ PIN จดไว้ในแท็บ รหัสผ่านสำหรับแจก แล้ว · ลิงก์ที่เกี่ยวข้องถูกติ๊กเลือกไว้ให้</p>' +
+          '<div class="row">' + (res.ids.length ? '<button class="btn btn-primary" id="jgopdf">ทำ PDF ซองของลิงก์ชุดนี้ (' + res.ids.length + ')</button>' : '') + '<button class="btn" onclick="closeModal()">เสร็จ</button></div>');
+        if($('jgopdf')) $('jgopdf').onclick = function(){ judgeCards($('jgopdf'), { ids: res.ids }); };
       }).catch(function(){});
     };
   }
@@ -846,13 +926,17 @@
     var n = function(k){ return O.rooms.filter(function(r){ return k(r); }).length; };
     $('view').innerHTML = '<section class="soft" style="padding:0;overflow:hidden"><div style="padding:16px 22px"><h2 style="font-size:20px">ห้องเรียน · ' + O.rooms.length + '</h2>' +
       '<div class="small muted">ยังไม่มีรหัส ' + n(function(r){ return !r.hasPw; }) + ' · ใช้รหัสเริ่มต้น ' + n(function(r){ return r.hasPw && r.kind === 'เริ่มต้น'; }) + ' · ตั้งเองแล้ว ' + n(function(r){ return r.kind === 'ตั้งเอง'; }) +
-      ' · แก้ชื่อ ชื่อย่อ ผู้ประสานงาน ได้ในแท็บ ห้องเรียน ของไฟล์ฐานข้อมูล</div></div><div class="scroll-x"><table class="t"><thead><tr><th>รหัส</th><th>โรงเรียน</th><th class="c">สมัคร</th><th>รหัสเข้าระบบ</th><th>เข้าล่าสุด</th><th></th></tr></thead><tbody>' +
+      ' · แก้ชื่อ ชื่อย่อ ผู้ประสานงาน ได้ในแท็บ ห้องเรียน ของไฟล์ฐานข้อมูล</div>' +
+      (O.me.role === 'admin' ? '<div class="row" style="margin-top:10px;gap:6px"><button class="btn btn-sm btn-accent" id="rcmiss"' + (n(function(r){ return !r.hasPw; }) ? '' : ' disabled') + '>ออกรหัสให้ทุกโรงที่ยังไม่มีรหัส (' + n(function(r){ return !r.hasPw; }) + ')</button><button class="btn btn-sm btn-danger" id="rcall">ออกรหัสใหม่ทุกโรง</button></div>' : '') +
+      '</div><div class="scroll-x"><table class="t"><thead><tr><th>รหัส</th><th>โรงเรียน</th><th class="c">สมัคร</th><th>รหัสเข้าระบบ</th><th>เข้าล่าสุด</th><th></th></tr></thead><tbody>' +
       O.rooms.map(function(r){
         return '<tr><td><b>' + esc(r.code) + '</b></td><td>' + (r.name ? esc(r.name) : '<span class="muted">ยังไม่กรอกชื่อ</span>') + (r.contact || r.phone ? '<div class="small muted">' + esc([r.contact, r.phone].filter(function(x){ return x; }).join(' · ')) + '</div>' : '') + '</td>' +
           '<td class="c">' + r.count + '</td><td>' + st(r) + (r.setAt && r.hasPw ? '<div class="small muted">' + esc(r.setAt) + '</div>' : '') + (r.initPin ? '<div><button class="btn btn-sm px" data-rp="' + esc(r.code) + '">ดูรหัส</button> <b class="display hidden" id="rp' + esc(r.code) + '" style="font-size:18px;letter-spacing:2px">' + esc(r.initPin) + '</b></div>' : '') + '</td><td class="small">' + esc(r.lastLogin || '–') + '</td>' +
           '<td style="white-space:nowrap"><button class="btn btn-sm" data-ic="' + esc(r.code) + '">' + (r.hasPw ? 'ออกรหัสใหม่' : 'ออกรหัสเริ่มต้น') + '</button> <button class="btn btn-sm" data-as="' + esc(r.code) + '">เข้าแทน</button></td></tr>';
       }).join('') + '</tbody></table></div></section>';
     var byCode = {}; O.rooms.forEach(function(r){ byCode[r.code] = r; });
+    if($('rcmiss')) $('rcmiss').onclick = function(){ askConfirm('ออกรหัสเริ่มต้นให้ทุกโรงที่ยังไม่มีรหัส ?', 'ออกรหัส').then(function(ok){ if(ok) run($('rcmiss'), api('bulkRoomCodes', APP.token, 'missing')).then(showRoomCodes).catch(function(){}); }); };
+    if($('rcall')) $('rcall').onclick = function(){ askText('ออกรหัสเริ่มต้นใหม่ทุกโรง รหัสที่ทุกโรงใช้อยู่ (รวมที่โรงเรียนตั้งเอง) จะใช้ไม่ได้ทันที\nพิมพ์คำว่า ออกรหัสใหม่ทุกโรง เพื่อยืนยัน', '').then(function(w){ if(w === null || w === undefined) return; run($('rcall'), api('bulkRoomCodes', APP.token, 'all', w)).then(showRoomCodes).catch(function(){}); }); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-rp]'), function(b){ b.onclick = function(){ var el = $('rp' + b.dataset.rp), show = el.classList.contains('hidden'); el.classList.toggle('hidden', !show); b.textContent = show ? 'ซ่อน' : 'ดูรหัส'; }; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-ic]'), function(b){ b.onclick = function(){
       var r = byCode[b.dataset.ic];
@@ -868,6 +952,14 @@
     }; });
   }
 
+  function showRoomCodes(r){
+    if(!r.list.length){ toast('ไม่มีโรงที่ต้องออกรหัส'); return; }
+    modal('<h3 style="font-size:20px;margin-bottom:6px">ออกรหัสเริ่มต้นแล้ว ' + r.list.length + ' โรง</h3><p class="small muted" style="margin-top:0">จดไว้ในแท็บ รหัสผ่านสำหรับแจก แล้ว · ดูซ้ำได้ที่ปุ่ม "ดูรหัส" จนกว่าโรงเรียนจะตั้งรหัสเอง</p>' +
+      '<div class="scroll-x" style="max-height:46vh;overflow:auto"><table class="t"><thead><tr><th>รหัส</th><th>โรงเรียน</th><th>รหัสเริ่มต้น</th></tr></thead><tbody>' +
+      r.list.map(function(x){ return '<tr><td><b>' + esc(x.code) + '</b></td><td>' + esc(x.name) + '</td><td><b class="display" style="font-size:18px;letter-spacing:2px">' + esc(x.pin) + '</b></td></tr>'; }).join('') + '</tbody></table></div>' +
+      '<div class="row" style="margin-top:10px"><button class="btn btn-primary" id="cpall">คัดลอกข้อความส่ง LINE ทั้งหมด</button><button class="btn" onclick="closeModal();load()">เสร็จ</button></div>');
+    $('cpall').onclick = function(){ copy(r.text); };
+  }
   function showRoomCode(x){
     var msg = 'รหัสเข้าระบบสมัครแข่งขัน ' + x.event + '\nโรงเรียน: ' + x.name + '\nรหัสเริ่มต้น: ' + x.pin + '\nเข้าที่: ' + x.url + '\n(เลือกชื่อโรงเรียน แล้วใส่รหัสนี้ หลังเข้าระบบตั้งรหัสผ่านของโรงเรียนเองได้)';
     modal('<h3 style="font-size:20px;margin-bottom:6px">รหัสเริ่มต้น · ' + esc(x.name) + '</h3><p class="small muted" style="margin-top:0">รหัสนี้แสดงครั้งเดียว ส่งให้โรงเรียนตอนนี้ · รหัสเดิมของโรงนี้ใช้ไม่ได้แล้ว</p>' +
@@ -901,8 +993,19 @@
       (f ? readTableFile(f) : Promise.resolve(parsePasted(txt))).then(function(t){
         var rows = tableToRegs(t);
         if(!rows.length) throw new Error('ไม่พบแถวที่มีชื่อนักเรียน (ต้องมีหัวคอลัมน์ รหัสรายการ, คนที่1 ชื่อ, คนที่1 นามสกุล, คนที่1 ชั้น)');
-        IMP.rows = rows;
-        return run($('imchk'), api('importRegs', APP.token, { mode: IMP.mode, room: IMP.room, rows: rows }, false)).then(function(r){ IMP.res = r.rows; drawImportPreview(); });
+        var inFile = {}; rows.forEach(function(r){ if(r.room) inFile[r.room.length === 1 ? '0' + r.room : r.room] = 1; });
+        var rl = Object.keys(inFile).sort();
+        var check = function(){ IMP.rows = rows; return run($('imchk'), api('importRegs', APP.token, { mode: IMP.mode, room: IMP.room, rows: rows }, false)).then(function(r){ IMP.res = r.rows; drawImportPreview(); }); };
+        // เลือก "รายโรงเรียน" แต่ไฟล์มีคอลัมน์รหัสห้องเรียนหลายโรง หรือคนละโรงกับที่เลือก
+        if(IMP.mode === 'room' && rl.length && (rl.length > 1 || rl[0] !== IMP.room)){
+          return new Promise(function(done){
+            modal('<h3 style="font-size:20px;margin-bottom:6px">ไฟล์นี้มีหลายโรงเรียน</h3><p style="margin-top:0">เลือก "รายโรงเรียน" (' + esc(IMP.room) + ') ไว้ แต่ในไฟล์มีคอลัมน์รหัสห้องเรียน ' + rl.length + ' โรง: ' + esc(rl.slice(0, 12).join(', ')) + (rl.length > 12 ? ' …' : '') + '</p>' +
+              '<p class="small muted">ระบบใช้รหัสห้องเรียนในไฟล์เสมอ เพื่อไม่ให้รายชื่อของทุกโรงไปลงโรงเดียว</p>' +
+              '<div class="row"><button class="btn btn-primary" id="swAll">เปลี่ยนเป็น "ทุกโรงเรียน" แล้วตรวจต่อ</button><button class="btn" onclick="closeModal()">ยกเลิก</button></div>');
+            $('swAll').onclick = function(){ closeModal(); IMP.mode = 'all'; viewImport(); check().then(done, done); };
+          });
+        }
+        return check();
       }).catch(function(e){ toast(e.message, true); });
     };
     if(IMP.res) drawImportPreview();
@@ -966,7 +1069,7 @@
     };
   }
   function importCommit(rows){
-    var CH = 20, done = 0, results = {}, btn = $('imgo');
+    var CH = 150, done = 0, results = {}, btn = $('imgo'), t0 = Date.now();
     busy(btn, true, 'กำลังบันทึก…');
     $('impb').classList.remove('hidden');
     var step = function(i){
@@ -981,7 +1084,10 @@
         return;
       }
       var part = rows.slice(i, i + CH);
-      $('impt').textContent = 'กำลังบันทึก ' + Math.min(i + CH, rows.length) + ' / ' + rows.length + ' ใบ…';
+      var eta = '';
+      if(done){ var per = (Date.now() - t0) / done, left = Math.round(per * (rows.length - done) / 1000); eta = ' · เหลือประมาณ ' + (left >= 90 ? Math.round(left / 60) + ' นาที' : left + ' วินาที'); }
+      else eta = ' · ประมาณ ' + Math.max(1, Math.round(rows.length / CH * 12 / 60)) + ' นาที';
+      $('impt').textContent = 'กำลังบันทึก ' + Math.min(i + CH, rows.length) + ' / ' + rows.length + ' ใบ' + eta + ' · อย่าปิดหน้านี้';
       serverCall('importRegs', [APP.token, { mode: IMP.mode, room: IMP.room, rows: part }, true]).then(function(r){
         r.rows.forEach(function(x){ results[x.n] = x; });
         done = Math.min(i + CH, rows.length);
@@ -995,9 +1101,268 @@
     step(0);
   }
 
+
+  /* ---------- เครื่องมือผู้ดูแล (ซ่อน: ลิงก์เล็กท้ายแท็บประวัติ · เฉพาะ admin) ---------- */
+  var LT = { running: false, stop: false };
+  function viewTools(){
+    if(O.me.role !== 'admin'){ UI.tab = 'log'; return render(); }
+    $('view').innerHTML = '<section class="soft"><div class="row between"><h2 style="font-size:20px">🛠 เครื่องมือผู้ดูแล</h2><button class="btn btn-sm" id="tback">← กลับไปประวัติ</button></div>' +
+      '<p class="small muted" style="margin-top:4px">ส่วนนี้ซ่อนไว้กันเผลอกด ใช้เฉพาะช่วงเตรียมระบบและซ้อม</p></section>' +
+      '<section class="card" id="tmBox"><h3 style="font-size:18px">โหมดทดสอบ</h3><div id="tmSt" class="muted">กำลังตรวจสถานะ…</div></section>' +
+      '<section class="card" id="ltBox"><h3 style="font-size:18px">ทดสอบกรรมการกรอกคะแนนพร้อมกัน</h3><div id="ltBody" class="muted small">รอสถานะโหมดทดสอบ…</div></section>';
+    $('tback').onclick = function(){ if(LT.running){ toast('กำลังทดสอบอยู่ กด หยุด ก่อน', true); return; } UI.tab = 'log'; render(); };
+    api('adminTestStatus', APP.token).then(drawTestMode).catch(function(e){ $('tmSt').textContent = e.message; });
+  }
+  function drawTestMode(st){
+    var box = $('tmSt'); if(!box) return;
+    if(st.on){
+      box.innerHTML = '<div class="alert" style="margin:8px 0"><div><b>กำลังอยู่ในโหมดทดสอบ</b> · เริ่มเมื่อ ' + esc(st.start) + ' โดย ' + esc(st.by) + '<br><a href="' + esc(st.snap) + '" target="_blank" rel="noopener">สำเนาไฟล์ก่อนทดสอบ</a></div></div>' +
+        '<p class="small">จบการทดสอบ = สำรองผลทดสอบไว้ดู · ย้ายไฟล์ที่เกิดระหว่างทดสอบไปถังขยะ · คืนทุกแท็บให้เหมือนตอนเริ่ม · ทุกคนต้องเข้าระบบใหม่ (รวมคุณ)</p>' +
+        '<button class="btn btn-danger" id="tmEnd">🔴 จบการทดสอบ…</button>';
+      $('tmEnd').onclick = function(){
+        if(LT.running){ toast('หยุดการทดสอบกรอกคะแนนก่อน', true); return; }
+        askConfirm('จบการทดสอบ ? ข้อมูลทุกอย่างที่ทำระหว่างทดสอบจะหายไป และกลับเป็นเหมือนตอนกดเริ่มทดสอบ', 'ไปขั้นถัดไป').then(function(ok){
+          if(!ok) return;
+          askText('ขั้นสุดท้าย: พิมพ์คำว่า  จบการทดสอบ  แล้วกดตกลง', '').then(function(w){
+            if(w === null) return;
+            if(w !== 'จบการทดสอบ'){ toast('พิมพ์ไม่ตรง ยังไม่ได้จบการทดสอบ', true); return; }
+            run($('tmEnd'), api('adminTestEnd', APP.token, w)).then(function(r){
+              modal('<h3 style="font-size:20px">จบการทดสอบแล้ว</h3><p>ข้อมูลกลับเหมือนก่อนเริ่มทดสอบ · ย้ายไฟล์ทดสอบไปถังขยะ ' + r.trashed + ' ไฟล์ · ผลทดสอบเก็บไว้ในโฟลเดอร์สำรองข้อมูล ชื่อขึ้นต้นด้วย "ผลการทดสอบ"</p><p class="small muted">ระบบให้ทุกคนเข้าระบบใหม่ รวมถึงหน้านี้</p><div class="row"><button class="btn btn-primary" onclick="location.reload()">เข้าระบบใหม่</button></div>');
+            }).catch(function(){});
+          });
+        });
+      };
+    } else {
+      box.innerHTML = '<p>ตอนนี้ <b>ไม่ได้</b> อยู่ในโหมดทดสอบ</p><p class="small muted">เริ่มทดสอบ = ถ่ายสำเนาไฟล์ทั้งไฟล์ไว้ก่อน ระหว่างทดสอบทำทุกอย่างได้ตามปกติ พอจบการทดสอบทุกอย่างกลับเหมือนตอนนี้ (รวมตั้งค่า รหัสห้องเรียน PIN และกรรมการที่สร้างระหว่างทดสอบ) ดังนั้นตั้งค่าจริงที่ต้องเก็บไว้ ให้ทำก่อนเริ่ม</p>' +
+        '<button class="btn" id="tmStart">🧪 เริ่มทดสอบ…</button>';
+      $('tmStart').onclick = function(){
+        askConfirm('เริ่มโหมดทดสอบ ? ระบบจะบันทึกสภาพไฟล์ตอนนี้ไว้ แล้วทุกอย่างที่ทำหลังจากนี้จะถูกล้างตอนจบการทดสอบ', 'ไปขั้นถัดไป').then(function(ok){
+          if(!ok) return;
+          askText('ขั้นสุดท้าย: พิมพ์คำว่า  เริ่มทดสอบ  แล้วกดตกลง', '').then(function(w){
+            if(w === null) return;
+            if(w !== 'เริ่มทดสอบ'){ toast('พิมพ์ไม่ตรง ยังไม่ได้เริ่ม', true); return; }
+            run($('tmStart'), api('adminTestStart', APP.token, w), 'เริ่มโหมดทดสอบแล้ว').then(drawTestMode).catch(function(){});
+          });
+        });
+      };
+    }
+    drawLoadTest(st.on);
+  }
+
+  function drawLoadTest(on){
+    var b = $('ltBody'); if(!b) return;
+    b.className = '';
+    var note = '<div class="small muted" style="margin:8px 0 12px;line-height:1.6">ระบบจำลองกรรมการทุกลิงก์ (ทุกรายการ ทุกคน) ส่งคะแนนจากเครื่องนี้พร้อมกัน เพื่อดูว่าวันจริงไหวไหม<br>' +
+      '• ระบบเตรียมให้เอง: ออกรหัสผู้แข่งขันทุกรายการ และสร้างลิงก์กรอกคะแนนที่ยังขาด · ต้องมีรายชื่อผู้สมัครก่อน (นำเข้ารายชื่อทดสอบได้ที่แท็บ นำเข้ารายชื่อ)<br>' +
+      '• คะแนนสุ่มแต่ถูกต้องตามแบบให้คะแนนของแต่ละรายการ ส่งเป็น "ร่าง" ทั้งหมด จึงกดซ้ำได้ · ข้ามรายการจัดสายแข่ง (เอแม็ท)<br>' +
+      '• ข้อจำกัดของ Google: สคริปต์ทำงานพร้อมกันได้ราว 30 คำขอ เกินนั้นต้องรอคิว และการบันทึกทุกครั้งต้องเข้าคิวล็อกทีละคำขอ (ไม่ให้ข้อมูลทับกัน) จึงดูเวลารอเฉลี่ยกับ 95% เป็นหลัก<br>' +
+      '• เบราว์เซอร์เครื่องเดียวส่งพร้อมกันได้จำกัด ถ้าอยากใกล้ของจริง เปิดหน้านี้จาก 2–3 เครื่องแล้วกดพร้อมกัน</div>';
+    if(!on){ b.innerHTML = note + '<div class="alert"><div>ใช้ได้เฉพาะตอนอยู่ในโหมดทดสอบ เพราะคะแนนที่ส่งจะถูกล้างตอนจบการทดสอบ · กด "เริ่มทดสอบ" ด้านบนก่อน</div></div>'; return; }
+    b.innerHTML = note +
+      '<div class="row" style="gap:6px;margin-bottom:10px"><label class="chip b" style="cursor:pointer"><input type="radio" name="ltm" value="burst" checked> ส่งพร้อมกันทั้งหมด (หนักสุด)</label><label class="chip" style="cursor:pointer"><input type="radio" name="ltm" value="real"> เหมือนจริง (แต่ละลิงก์ส่งทุก 10–40 วินาที)</label></div>' +
+      '<div class="row" style="gap:10px;align-items:flex-end"><div class="field" style="margin:0"><label for="ltn">ส่งกี่ผู้แข่งขันต่อลิงก์</label><input id="ltn" type="number" min="1" max="50" value="3" style="width:110px"></div>' +
+      '<button class="btn btn-primary" id="ltGo">▶ เริ่มทดสอบกรอกคะแนน</button><button class="btn btn-danger hidden" id="ltStop">■ หยุด</button></div>' +
+      '<div id="ltOut" style="margin-top:14px"></div>';
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="ltm"]'), function(r){ r.onchange = function(){ Array.prototype.forEach.call(document.querySelectorAll('input[name="ltm"]'), function(x){ x.parentNode.classList.toggle('b', x.checked); }); }; });
+    $('ltGo').onclick = startLoadTest;
+    $('ltStop').onclick = function(){ LT.stop = true; $('ltStop').disabled = true; $('ltStop').textContent = 'กำลังหยุด รอคำขอที่ค้าง…'; };
+  }
+
+  function rnd(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
+  function fakeScore(c){
+    if(c.scoring === 'รูบริก'){ var d = { c: c.max.map(function(m){ return rnd(Math.floor(m / 2), m); }) }; if(c.reading) d.err = rnd(0, 3); return d; }
+    if(c.scoring === 'นับข้อถูก'){ if(c.quickMath){ var it = []; for(var i = 0; i < c.items; i++) it.push([0, 1, 2][rnd(0, 2)]); return { items: it }; } return { correct: rnd(0, c.items) }; }
+    if(c.scoring === 'วัดผล'){ var att = []; for(var k = 0; k < Math.max(1, c.attempts); k++){ var v = function(){ return Math.round((2 + Math.random() * 40) * 100) / 100; }; att.push(c.twoTimer ? [v(), v()] : v()); } return { att: att }; }
+    return null;
+  }
+  function pct(a, p){ if(!a.length) return 0; var s = a.slice().sort(function(x, y){ return x - y; }); return s[Math.min(s.length - 1, Math.floor(p * s.length))]; }
+
+  function startLoadTest(){
+    var mode = (document.querySelector('input[name="ltm"]:checked') || {}).value || 'burst';
+    var per = Math.max(1, Math.min(50, Number($('ltn').value) || 3));
+    askConfirm('เริ่มทดสอบกรรมการกรอกคะแนนพร้อมกัน (' + (mode === 'burst' ? 'ส่งพร้อมกันทั้งหมด' : 'เหมือนจริง') + ' · ลิงก์ละ ' + per + ' ผู้แข่งขัน) ? ระหว่างนี้ระบบจะช้าลงสำหรับคนอื่นที่ใช้อยู่', 'เริ่ม').then(function(ok){
+      if(!ok) return;
+      run($('ltGo'), api('loadTestPrepare', APP.token)).then(function(p){
+        if(!p.plan.length){ $('ltOut').innerHTML = '<div class="alert"><div>ไม่มีลิงก์ที่ทดสอบได้ · ' + p.skipped.map(esc).join('<br>') + '</div></div>'; return; }
+        runLoadTest(p, mode, per);
+      }).catch(function(){});
+    });
+  }
+
+  function runLoadTest(p, mode, per){
+    LT = { running: true, stop: false, mode: mode, t0: Date.now(), log: [], pairs: {}, inflight: 0, peak: 0, total: 0, done: 0, since: p.since, skipped: p.skipped, links: p.plan.length };
+    p.plan.forEach(function(x){ LT.total += Math.min(per, x.codes.length); });
+    $('ltGo').classList.add('hidden'); $('ltStop').classList.remove('hidden'); $('ltStop').disabled = false; $('ltStop').textContent = '■ หยุด';
+    var tick = setInterval(drawLoadStats, 1000);
+    var sleep = function(ms){ return new Promise(function(res){ var t0 = Date.now(); (function w(){ if(LT.stop || Date.now() - t0 >= ms) res(); else setTimeout(w, 250); })(); }); };
+    var worker = function(x){
+      var codes = x.codes.slice(0, per), i = 0;
+      var next = function(){
+        if(LT.stop || i >= codes.length) return Promise.resolve();
+        var code = codes[i++], payload = fakeScore(x.cfg), t = performance.now();
+        LT.inflight++; LT.peak = Math.max(LT.peak, LT.inflight);
+        return serverCall('saveScore', [x.tok, code, payload, false, true]).then(function(){ return null; }, function(e){ return e; }).then(function(err){
+          LT.inflight--; LT.done++;
+          LT.log.push({ at: Date.now(), ms: performance.now() - t, ok: !err, err: err ? String(err.message || err).replace(/^.*SESSION:\s*/, '').slice(0, 90) : '' });
+          if(!err) LT.pairs[x.judgeId + '|' + code] = 1;
+          return mode === 'real' ? sleep(rnd(10000, 40000)) : null;
+        }).then(next);
+      };
+      return (mode === 'real' ? sleep(rnd(0, 40000)) : Promise.resolve()).then(next);
+    };
+    Promise.all(p.plan.map(worker)).then(function(){
+      clearInterval(tick); LT.running = false; LT.end = Date.now(); drawLoadStats();
+      $('ltStop').classList.add('hidden'); $('ltGo').classList.remove('hidden');
+      var chk = $('ltChk'); if(chk) chk.innerHTML = '<span class="spin"></span> กำลังตรวจว่าคะแนนถึงชีทครบทุกครั้ง…';
+      api('loadTestCheck', APP.token, LT.since, Object.keys(LT.pairs)).then(function(r){
+        var good = r.found === r.expected && !r.duplicateRows;
+        if($('ltChk')) $('ltChk').innerHTML = '<div class="tile" style="border-left:6px solid ' + (good ? 'var(--ok)' : 'var(--danger)') + '">' + (good ? '✓ ' : '⚠ ') + 'ตรวจในชีท: หน้าเว็บนับว่าสำเร็จ ' + r.expected + ' คู่ (ลิงก์×ผู้แข่งขัน) · พบในแท็บคะแนน ' + r.found +
+          (r.duplicateRows ? ' · <b style="color:var(--danger)">แถวซ้ำ ' + r.duplicateRows + '</b>' : ' · ไม่มีแถวซ้ำ') + (good ? ' · คะแนนไม่หาย ไม่ซ้ำ' : ' · มีคะแนนหายหรือซ้ำ ควรตรวจเพิ่ม') + '</div>';
+      }).catch(function(e){ if($('ltChk')) $('ltChk').textContent = 'ตรวจไม่ได้: ' + e.message; });
+    });
+    drawLoadStats();
+  }
+
+  function drawLoadStats(){
+    var out = $('ltOut'); if(!out) return;
+    var L = LT.log, ok = L.filter(function(x){ return x.ok; }), bad = L.filter(function(x){ return !x.ok; });
+    var ms = ok.map(function(x){ return x.ms; });
+    var avg = ms.length ? ms.reduce(function(a, b){ return a + b; }, 0) / ms.length : 0;
+    var el = ((LT.end || Date.now()) - LT.t0) / 1000;
+    var perMin = el > 0 ? ok.length / el * 60 : 0;
+    var errs = {}; bad.forEach(function(x){ errs[x.err] = (errs[x.err] || 0) + 1; });
+    var sec = function(v){ return (v / 1000).toFixed(1) + ' วิ'; };
+    // กราฟ: ทุก 10 วินาที จำนวนที่สำเร็จ / ผิดพลาด + เวลารอเฉลี่ย
+    var B = 10000, nb = Math.max(1, Math.ceil((((LT.end || Date.now()) - LT.t0)) / B)), bk = [];
+    for(var i = 0; i < nb; i++) bk.push({ ok: 0, bad: 0, ms: 0 });
+    L.forEach(function(x){ var k = Math.min(nb - 1, Math.floor((x.at - LT.t0) / B)); if(x.ok){ bk[k].ok++; bk[k].ms += x.ms; } else bk[k].bad++; });
+    var mx = Math.max(1, Math.max.apply(null, bk.map(function(b){ return b.ok + b.bad; })));
+    var W = 640, H = 150, bw = Math.max(2, Math.min(28, (W - 40) / nb - 2));
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + (H + 24) + '" style="width:100%;max-width:680px;height:auto" role="img" aria-label="จำนวนที่บันทึกทุก 10 วินาที">' +
+      '<line x1="30" y1="' + H + '" x2="' + W + '" y2="' + H + '" stroke="currentColor" stroke-opacity=".25"/>' +
+      '<text x="0" y="12" font-size="11" fill="currentColor" opacity=".6">' + mx + '</text><text x="0" y="' + H + '" font-size="11" fill="currentColor" opacity=".6">0</text>' +
+      bk.map(function(b, k){ var x = 32 + k * (bw + 2), ho = b.ok / mx * (H - 10), hb = b.bad / mx * (H - 10);
+        return '<rect x="' + x + '" y="' + (H - ho) + '" width="' + bw + '" height="' + ho + '" fill="var(--ok,#2a9d5c)"><title>' + (k * 10) + '–' + (k * 10 + 10) + ' วิ: สำเร็จ ' + b.ok + (b.ok ? ' · รอเฉลี่ย ' + sec(b.ms / b.ok) : '') + '</title></rect>' +
+          (hb ? '<rect x="' + x + '" y="' + (H - ho - hb) + '" width="' + bw + '" height="' + hb + '" fill="var(--danger,#c0392b)"><title>ผิดพลาด ' + b.bad + '</title></rect>' : ''); }).join('') +
+      '<text x="32" y="' + (H + 18) + '" font-size="11" fill="currentColor" opacity=".6">0 วิ</text><text x="' + (W - 60) + '" y="' + (H + 18) + '" font-size="11" fill="currentColor" opacity=".6">' + Math.round(el) + ' วิ</text></svg>';
+    var tile = function(t, v, s){ return '<div class="card stat" style="padding:12px"><div class="muted small">' + t + '</div><div class="display" style="font-size:26px">' + v + '</div><div class="small muted">' + (s || '') + '</div></div>'; };
+    out.innerHTML = '<div class="small muted" style="margin-bottom:8px">' + (LT.running ? '<span class="spin"></span> กำลังทดสอบ · ' : 'เสร็จแล้ว · ') + LT.links + ' ลิงก์ · ' + (LT.mode === 'burst' ? 'ส่งพร้อมกันทั้งหมด' : 'เหมือนจริง') + ' · ส่งแล้ว ' + L.length + '/' + LT.total + ' · กำลังรอคำตอบ ' + LT.inflight + ' (สูงสุด ' + LT.peak + ' พร้อมกัน) · ผ่านไป ' + Math.round(el) + ' วิ</div>' +
+      '<div class="grid4" style="margin-bottom:10px">' + tile('สำเร็จ', ok.length, 'จาก ' + L.length + ' ครั้ง') + tile('ผิดพลาด', bad.length, bad.length ? 'ดูรายละเอียดด้านล่าง' : 'ไม่มี') +
+        tile('เวลารอเฉลี่ย', sec(avg), '95% ไม่เกิน ' + sec(pct(ms, 0.95)) + ' · ช้าสุด ' + sec(ms.length ? Math.max.apply(null, ms) : 0)) + tile('บันทึกต่อนาที', Math.round(perMin), 'ครั้ง/นาที') + '</div>' +
+      svg + '<div class="small muted">แท่งเขียว = บันทึกสำเร็จ แดง = ผิดพลาด ในแต่ละช่วง 10 วินาที (ชี้ที่แท่งเพื่อดูเวลารอเฉลี่ย)</div>' +
+      (bad.length ? '<div class="tile" style="margin-top:10px"><b>ข้อผิดพลาดแยกตามชนิด</b>' + Object.keys(errs).sort(function(a, b){ return errs[b] - errs[a]; }).map(function(k){ return '<div class="small">' + errs[k] + ' ครั้ง · ' + esc(k) + '</div>'; }).join('') + '</div>' : '') +
+      (LT.skipped && LT.skipped.length ? '<details style="margin-top:8px"><summary class="small muted">รายการที่ไม่ได้ทดสอบ ' + LT.skipped.length + '</summary><div class="small muted">' + LT.skipped.map(esc).join('<br>') + '</div></details>' : '') +
+      '<div id="ltChk" style="margin-top:10px">' + (LT.running ? '' : (($('ltChk') || {}).innerHTML || '')) + '</div>' +
+      (!LT.running ? '<div class="small" style="margin-top:8px;line-height:1.6"><b>อ่านผล</b> · เวลารอ 95% ไม่เกินประมาณ 5 วินาที และไม่มีผิดพลาด = วันจริงสบาย · 5–15 วินาที = ใช้ได้แต่กรรมการจะรู้สึกช้า (หน้ากรรมการกันกดซ้ำไว้แล้ว) · มีผิดพลาดแบบ "ระบบกำลังบันทึกข้อมูลของผู้อื่น" หรือ "เชื่อมต่อไม่ได้" = คิวแน่นเกิน ควรแบ่งเวลาแข่งไม่ให้ทุกรายการส่งพร้อมกัน</div>' : '');
+  }
+
+
+  /* ---------- แผนสำรองวันแข่ง: ชุดเอกสารกระดาษ (PDF) + Excel คำนวณผลออฟไลน์ ---------- */
+  function backupPackAll(btn){
+    askConfirm('ทำชุดสำรองวันแข่ง (กระดาษ) ทุกรายการ ? ระบบสร้าง PDF 1 ไฟล์ต่อรายการ (รายชื่อ-รหัส · ใบให้คะแนนของกรรมการแต่ละคน · ใบสรุปผล · เบอร์ติดต่อ) เก็บในโฟลเดอร์ใหม่ใน Drive ใช้เวลาประมาณ 2–5 นาที', 'เริ่มทำ').then(function(ok){
+      if(!ok) return;
+      var ids = O.events.map(function(e){ return e.id; }), CH = 6, folder = null, url = '';
+      busy(btn, true, 'กำลังทำ PDF…');
+      modal('<h3 style="font-size:20px;margin-bottom:6px">กำลังทำชุดสำรองวันแข่ง</h3><div class="pbar" id="bpb"><i></i></div><div class="small muted" id="bpt" style="margin-top:6px">เริ่ม…</div><p class="small muted">อย่าปิดหน้านี้</p>');
+      var step = function(i){
+        if(i >= ids.length){
+          busy(btn, false);
+          modal('<h3 style="font-size:20px;margin-bottom:6px">ชุดสำรองวันแข่งพร้อมแล้ว · ' + ids.length + ' รายการ</h3><p>PDF อยู่ในโฟลเดอร์สำรองข้อมูล (ชื่อขึ้นต้นด้วย "ชุดสำรองวันแข่ง (กระดาษ)") · พิมพ์เก็บไว้ก่อนวันแข่ง หรือดาวน์โหลดลงเครื่องที่ใช้หน้างาน</p>' +
+            '<div class="row"><a class="btn btn-primary" href="' + esc(url) + '" target="_blank" rel="noopener">เปิดโฟลเดอร์</a><button class="btn" onclick="closeModal()">ปิด</button></div>');
+          return;
+        }
+        var part = ids.slice(i, i + CH);
+        if($('bpt')) $('bpt').textContent = 'กำลังทำ ' + Math.min(i + CH, ids.length) + ' / ' + ids.length + ' รายการ…';
+        serverCall('backupPackPdf', [APP.token, { eventIds: part, folderId: folder }]).then(function(r){
+          folder = r.folderId; url = r.url;
+          if($('bpb')) $('bpb').firstChild.style.width = Math.round(Math.min(i + CH, ids.length) / ids.length * 100) + '%';
+          step(i + CH);
+        }).catch(function(e){ busy(btn, false); closeModal(); toast('หยุดที่ ' + i + ' / ' + ids.length + ': ' + e.message + (url ? ' · ไฟล์ที่ทำแล้วอยู่ในโฟลเดอร์ ' + url : ''), true); });
+      };
+      step(0);
+    });
+  }
+  function backupPackOne(btn, eventId){
+    run(btn, api('backupPackPdf', APP.token, { eventId: eventId })).then(function(r){ downloadB64(r.name, r.base64); toast('ดาวน์โหลด ' + r.name); }).catch(function(){});
+  }
+  function colL(n){ var s = ''; n++; while(n > 0){ var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+  /** สร้างสมุดงาน Excel คำนวณผลแบบออฟไลน์ ใช้กติกาเดียวกับระบบ (เฉลี่ยกรรมการ → ร้อยละ/ค่าที่วัด → เหรียญตามเกณฑ์ → อันดับ เท่ากันได้อันดับร่วม) */
+  function buildCalcBook(X, data){
+    var wb = X.utils.book_new();
+    var F = function(f){ return { t: 'n', f: f }; }, FS = function(f){ return { t: 's', f: f }; };
+    var help = [['Excel คำนวณผลแบบออฟไลน์ · ' + data.title + (data.day ? ' · ' + data.day : '')], ['ข้อมูลผู้แข่งขันจากระบบ ณ ' + data.at],
+      [''], ['ใช้เมื่อระบบออนไลน์ใช้ไม่ได้ · 1 แท็บ = 1 รายการ (ชื่อแท็บ = รหัสรายการ)'],
+      ['1) ลอกคะแนนรวมของกรรมการแต่ละคนจากใบให้คะแนน (กระดาษ) ลงช่อง กก.1, กก.2 … · รายการวัดผล ลอกผลแต่ละครั้ง'],
+      ['2) ไม่มาแข่ง / ตัดสิทธิ์ พิมพ์ในช่อง ขาด/ตัดสิทธิ์ (ช่องผลจะว่างและไม่จัดอันดับ)'],
+      ['3) ช่องสีเทา (คะแนน ผล เหรียญ อันดับ) คำนวณให้อัตโนมัติ ห้ามพิมพ์ทับ'],
+      ['กติกาเดียวกับระบบ: ผล = เฉลี่ยคะแนนกรรมการ (ปัด 2 ตำแหน่ง) · นับข้อถูก/คิดเร็ว คิดเป็นร้อยละของคะแนนเต็ม · วัดผล ใช้ครั้งที่ดีที่สุด (จับเวลา 2 คน ใช้ค่าเฉลี่ย) · เหรียญตามเกณฑ์ของแต่ละรายการ · คะแนนเท่ากันได้อันดับร่วม'],
+      ['รายการที่กำหนด "แข่งเพิ่มรอบตัดสิน" เมื่อเสมอในอันดับ 1–3 ให้จัดแข่งเพิ่ม แล้วเรียงอันดับด้วยมือ · รายการจัดสายแข่ง (เอแม็ท) ใส่อันดับจากผลคู่ชิงเอง'],
+      ['พอระบบกลับมา ให้กรรมการกลางกรอกคะแนนเข้าระบบ (ปุ่ม ✎ กรอกแทนกรรมการ) เพื่อออกเกียรติบัตรและประกาศผลตามปกติ']];
+    var hs = X.utils.aoa_to_sheet(help); hs['!cols'] = [{ wch: 130 }]; X.utils.book_append_sheet(wb, hs, 'วิธีใช้');
+    var idx = [['รหัส', 'รายการ', 'ระดับ', 'แบบให้คะแนน', 'กรรมการกรอก (คน)', 'ผู้แข่งขัน']];
+    data.events.forEach(function(b){
+      var ev = b.event, N = ev.scoring === 'จัดสายแข่ง' || ev.scoring === 'วัดผล' ? 1 : Math.max(1, ev.judges || 1);
+      idx.push([ev.id, ev.name, ev.levelName, ev.scoring, N, b.entries.length]);
+      var full = ev.scoring === 'นับข้อถูก' ? ev.items * (ev.quickMath ? 2 : ev.ptsPerItem) : null;
+      var rows = [[data.title + ' · Excel คำนวณผลออฟไลน์'], [ev.id + ' · ' + ev.name + ' ระดับ' + ev.levelName], ['แบบให้คะแนน: ' + ev.scoring + (full ? ' · คะแนนเต็ม ' + full : '') + (ev.scoring === 'วัดผล' ? ' · หน่วย ' + ev.unit + ' · ' + (ev.higher ? 'ค่ามากดีกว่า' : 'ค่าน้อยดีกว่า') : '') + (ev.tiebreak ? ' · เสมออันดับ 1–3 แข่งเพิ่ม' : '')],
+        ['เกณฑ์ทอง', ev.gold === null ? '' : ev.gold], ['เกณฑ์เงิน', ev.silver === null ? '' : ev.silver], ['เกณฑ์ทองแดง', ev.bronze === null ? '' : ev.bronze], ['ค่ามากดีกว่า', !!ev.higher], ['คะแนนเต็ม', full === null ? '' : full], ['']];
+      var H = 10, R0 = H + 1; // แถวหัวตาราง = 10, ข้อมูลเริ่มแถว 11
+      var head = ['รหัส', 'ผู้แข่งขัน', 'โรงเรียน'], inCols = [];
+      if(ev.scoring === 'วัดผล'){
+        for(var a = 1; a <= Math.max(1, ev.attempts); a++){ if(ev.twoTimer){ head.push('ครั้ง' + a + ' จับเวลา1', 'ครั้ง' + a + ' จับเวลา2', 'ครั้ง' + a + ' เฉลี่ย'); } else head.push('ครั้งที่ ' + a); }
+      } else if(ev.scoring !== 'จัดสายแข่ง'){ for(var j = 1; j <= N; j++) head.push('กก.' + j + (ev.scoring === 'รูบริก' ? ' (รวม)' : ' (คะแนน)')); }
+      var cStat = head.length; head.push('ขาด/ตัดสิทธิ์');
+      var cScore = head.length; head.push(ev.scoring === 'วัดผล' ? 'ผลที่ดีที่สุด' : ev.scoring === 'จัดสายแข่ง' ? '-' : 'คะแนนเฉลี่ย');
+      var cVal = head.length; head.push(ev.scoring === 'นับข้อถูก' ? 'ร้อยละ' : ev.scoring === 'วัดผล' ? 'ผล (' + ev.unit + ')' : 'ผล');
+      var cMed = head.length; head.push('เหรียญ');
+      var cRank = head.length; head.push('อันดับ');
+      rows.push(head);
+      var list = b.entries.slice(), extra = 5, n = list.length + extra, last = R0 + n - 1;
+      for(var i = 0; i < n; i++){
+        var x = list[i], r = R0 + i, row = [x ? (x.code || '') : '', x ? x.members.join(', ') : '', x ? x.roomName : ''];
+        var avgCols = [];
+        if(ev.scoring === 'วัดผล'){
+          for(var a2 = 1; a2 <= Math.max(1, ev.attempts); a2++){
+            if(ev.twoTimer){ var c1 = colL(row.length), c2 = colL(row.length + 1); row.push('', ''); avgCols.push(colL(row.length)); row.push(F('IF(COUNTIF(' + c1 + r + ':' + c2 + r + ',">0")=0,"",ROUND(AVERAGEIF(' + c1 + r + ':' + c2 + r + ',">0"),2))')); }
+            else { avgCols.push(colL(row.length)); row.push(''); }
+          }
+        } else if(ev.scoring !== 'จัดสายแข่ง'){ for(var j2 = 1; j2 <= N; j2++) row.push(''); }
+        row.push('');
+        var S = colL(cStat) + r, first = colL(3) + r, lastIn = colL(cStat - 1) + r;
+        if(ev.scoring === 'จัดสายแข่ง'){ row.push('', '', 'เข้าร่วม', ''); rows.push(row); continue; }
+        if(ev.scoring === 'วัดผล'){
+          var rng = avgCols.map(function(c){ return c + r; }).join(',');
+          row.push(F('IF(' + S + '<>"","",IF(COUNT(' + rng + ')=0,"",' + (ev.higher ? 'MAX' : 'MIN') + '(' + rng + ')))'));
+        } else row.push(F('IF(' + S + '<>"","",IF(COUNT(' + first + ':' + lastIn + ')=0,"",ROUND(AVERAGE(' + first + ':' + lastIn + '),2)))'));
+        var SC = colL(cScore) + r;
+        row.push(F(ev.scoring === 'นับข้อถูก' ? 'IF(' + SC + '="","",ROUND(' + SC + '/$B$8*100,2))' : 'IF(' + SC + '="","",' + SC + ')'));
+        var V = colL(cVal) + r;
+        var med = ev.gold === null ? '"เข้าร่วม"' : (ev.higher ? 'IF(' + V + '>=$B$4,"ทอง",IF(' + V + '>=$B$5,"เงิน",IF(' + V + '>=$B$6,"ทองแดง","เข้าร่วม")))' : 'IF(' + V + '<=$B$4,"ทอง",IF(' + V + '<=$B$5,"เงิน",IF(' + V + '<=$B$6,"ทองแดง","เข้าร่วม")))');
+        row.push(FS('IF(' + S + '<>"",' + S + ',IF(' + V + '="",IF(A' + r + '="","",""),' + med + '))'));
+        row.push(F('IF(' + V + '="","",RANK(' + V + ',$' + colL(cVal) + '$' + R0 + ':$' + colL(cVal) + '$' + last + ',' + (ev.higher ? 0 : 1) + '))'));
+        rows.push(row);
+      }
+      var ws = X.utils.aoa_to_sheet(rows);
+      var w = head.map(function(h, k){ return { wch: k === 1 ? 34 : k === 2 ? 22 : k === 0 ? 10 : Math.max(9, String(h).length + 2) }; });
+      ws['!cols'] = w;
+      X.utils.book_append_sheet(wb, ws, ev.id.slice(0, 31));
+    });
+    var is = X.utils.aoa_to_sheet(idx); is['!cols'] = [{ wch: 8 }, { wch: 40 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 10 }];
+    X.utils.book_append_sheet(wb, is, 'รายการทั้งหมด');
+    return wb;
+  }
+  function calcExcel(btn){
+    run(btn, Promise.all([api('backupData', APP.token), loadXlsx()])).then(function(res){
+      var wb = buildCalcBook(res[1], res[0]);
+      res[1].writeFile(wb, 'Excel คำนวณผลออฟไลน์ ' + (res[0].title || '') + '.xlsx');
+      toast('ดาวน์โหลด Excel คำนวณผลแล้ว');
+    }).catch(function(){});
+  }
+
   function viewLog(){
     $('view').innerHTML = '<section class="soft"><h2 style="font-size:20px;margin-bottom:8px">ประวัติล่าสุด</h2><p class="small muted">ดูทั้งหมดในแท็บ ประวัติการแก้ไข</p>' +
-      O.audit.map(function(a){ return '<div class="list-row" style="padding:10px 0"><span class="small muted" style="min-width:120px">' + esc(a.at) + '</span><b>' + esc(a.who) + '</b><span>' + esc(a.what) + '</span><span class="muted small">' + esc(a.id) + '</span>' + (a.reason ? '<span class="small">เหตุผล: ' + esc(a.reason) + '</span>' : '') + '</div>'; }).join('') + '</section>';
+      O.audit.map(function(a){ return '<div class="list-row" style="padding:10px 0"><span class="small muted" style="min-width:120px">' + esc(a.at) + '</span><b>' + esc(a.who) + '</b><span>' + esc(a.what) + '</span><span class="muted small">' + esc(a.id) + '</span>' + (a.reason ? '<span class="small">เหตุผล: ' + esc(a.reason) + '</span>' : '') + '</div>'; }).join('') + (O.me.role === 'admin' ? '<div style="text-align:right;margin-top:18px"><a href="#" id="tools" class="small muted" style="opacity:.55">เครื่องมือผู้ดูแล</a></div>' : '') + '</section>';
+    if($('tools')) $('tools').onclick = function(e){ e.preventDefault(); UI.tab = 'tools'; render(); };
   }
 
   if(APP.token) load(); else renderLogin();
