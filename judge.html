@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>กรอกคะแนน · สัปดาห์วิทยาศาสตร์ 2569</title>
+<title>กรอกคะแนน · เปิดบ้านวิชาการ 2569</title>
 
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,7 +45,7 @@
   .seg button.on{border-color:var(--ink);background:var(--cyan);color:var(--ink);box-shadow:0 3px 0 var(--ink)}
   .chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 12px;border-radius:999px;background:var(--chip);color:var(--muted2);white-space:nowrap}
   .chip.b{border:2px solid var(--ink);color:var(--ink)}
-  .lv-P{background:var(--mint)} .lv-L{background:var(--blue)} .lv-U{background:var(--amber)}
+  .lv-P{background:var(--mint)} .lv-L{background:var(--blue)} .lv-U{background:var(--amber)} .lv-S{background:#C9B8F0}
   .st-ok{background:var(--mint);border:2px solid var(--ink);color:var(--ink)}
   .st-wait{background:var(--cyan);border:2px solid var(--ink);color:var(--ink)}
   .st-live{background:var(--blue);border:2px solid var(--ink);color:var(--ink)}
@@ -182,6 +182,8 @@
     approveResults:{b:'กำลังอนุมัติ…', t:'กำลังอนุมัติผล', s:'สำรองข้อมูลก่อน แล้วส่งเข้าคิวประกาศ · ประมาณ 5–15 วินาที', c:'ok'},
     unapproveResults:{b:'กำลังยกเลิก…', t:'กำลังยกเลิกการอนุมัติ', s:'นำรายการนี้ออกจากคิวประกาศ', c:'warn'},
     unlockScore:{b:'กำลังปลดล็อก…'},
+    certList:{b:'กำลังดึงรายชื่อ…'}, certMake:{b:'กำลังทำ PDF…', t:'กำลังทำเกียรติบัตร PDF', s:'ใบละประมาณ 1 วินาที · 100 ใบราว 1–2 นาที อย่าปิดหน้านี้', c:'save'},
+    certOtherAdd:{b:'กำลังเพิ่ม…'}, certOtherDelete:{b:'กำลังลบ…'},
     assignCodes:{b:'กำลังออกรหัส…', t:'กำลังออกรหัสผู้แข่งขัน', s:'สุ่มลำดับแข่งให้ทีมที่ยังไม่มีรหัส', c:'calc'},
     assignAllCodes:{b:'กำลังออกรหัส…', t:'กำลังออกรหัสทุกรายการ', s:'สุ่มลำดับแข่งให้ทุกทีมที่ยังไม่มีรหัส', c:'calc'},
     generateBracket:{b:'กำลังจัดสาย…', t:'กำลังจัดสายแข่ง', s:'สุ่มคู่แข่งแบบแพ้คัดออก', c:'calc'},
@@ -362,13 +364,13 @@
     return url;
   }
   function medalChip(m){ return m ? '<span class="medal m-' + esc(m) + '">' + esc(m === 'ทอง' || m === 'เงิน' || m === 'ทองแดง' ? 'เหรียญ' + m : m) + '</span>' : ''; }
-  var LEVEL = { P:'ประถมศึกษา', L:'ม.ต้น', U:'ม.ปลาย' };
+  var LEVEL = { P:'ประถมศึกษา', L:'ม.ต้น', U:'ม.ปลาย', S:'มัธยมศึกษา' };
   var FLASK = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F1E3A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/></svg>';
 </script>
 
 <style>
   .wrap{max-width:560px}
-  .codes{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}
+  .codes{position:relative;display:flex;gap:8px;overflow-x:auto;padding:4px 2px 8px}
   .codes button{flex:none;font-family:'Mitr',sans-serif;font-size:15px;min-height:46px;padding:6px 14px;border-radius:16px;border:2px solid var(--line);background:var(--white);color:var(--ink);cursor:pointer}
   .codes button.on{border:2.5px solid var(--ink);background:var(--cyan);box-shadow:0 3px 0 var(--ink)}
   .codes button.done{border-color:var(--ink);background:var(--mint)}
@@ -492,13 +494,30 @@
     if(!D.entries.length) html += '<div class="alert">ยังไม่มีรหัสผู้แข่งขัน รอกรรมการกลางออกรหัส แล้วกดรีเฟรช</div><button class="btn" onclick="load()">รีเฟรช</button>';
     if(!ev.showName && D.entries.length) html += '<div class="small muted" style="margin-bottom:6px">รายการนี้ตัดสินแบบปิดชื่อ ใช้รหัสที่ติดบนผลงาน</div>';
     html += '<div class="codes" role="tablist" aria-label="ผู้แข่งขัน">' + D.entries.map(function(x){
-      var first = x.who && x.who[0] ? shortName(x.who[0].name) + (x.who.length > 1 ? ' +' + (x.who.length - 1) : '') : '';
+      // รายการเปิดชื่อ = ชื่อย่อโรงเรียน · รายการปิดชื่อ = ชื่อนักเรียน (ไม่บอกโรงเรียน)
+      var first = x.short ? x.short : (x.who && x.who[0] ? shortName(x.who[0].name) + (x.who.length > 1 ? ' +' + (x.who.length - 1) : '') : '');
       return '<button role="tab" aria-selected="' + (x.code === CUR) + '" data-c="' + esc(x.code) + '" class="' + (x.code === CUR ? 'on' : (x.confirmed ? 'done' : '')) + '">' + (x.pending ? '⏳ ' : x.confirmed ? '✓ ' : '') + esc(x.code) + (first ? '<small>' + esc(first) + '</small>' : '') + '</button>';
     }).join('') + '</div></section>';
     html += '<section class="card" id="sheet"></section></main>';
+    var oldBar = document.querySelector('.codes'), keepX = oldBar ? oldBar.scrollLeft : null, keepY = window.scrollY;
     $('app').innerHTML = html;
     bindOut(); badge();
-    Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function(b){ b.onclick = function(){ CUR = b.dataset.c; DRAFT = null; render(); }; });
+    var bar = document.querySelector('.codes');
+    if(bar && keepX !== null){ bar.scrollLeft = keepX; window.scrollTo(0, keepY); }
+    // กดเลือกผู้แข่งขัน: เปลี่ยนแค่ปุ่มที่เลือกกับใบให้คะแนน ไม่วาดทั้งหน้าใหม่ แถบรายชื่อจึงไม่เด้งกลับไปอันแรก
+    Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function(b){ b.onclick = function(){
+      if(CUR === b.dataset.c) return;
+      CUR = b.dataset.c; DRAFT = null;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-c]'), function(o){
+        var x = D.entries.filter(function(e){ return e.code === o.dataset.c; })[0] || {};
+        var on = o.dataset.c === CUR;
+        o.className = on ? 'on' : (x.confirmed ? 'done' : '');
+        o.setAttribute('aria-selected', on);
+      });
+      renderSheet();
+    }; });
+    var cur = document.querySelector('.codes .on');
+    if(cur && bar && (cur.offsetLeft < bar.scrollLeft || cur.offsetLeft + cur.offsetWidth > bar.scrollLeft + bar.clientWidth)) bar.scrollLeft = cur.offsetLeft - 12;
     if(CUR) renderSheet();
   }
   function shortName(n){ return String(n || '').replace(/^(สามเณร|พระมหา|พระ|เด็กชาย|เด็กหญิง|นางสาว|นาย)/, ''); }

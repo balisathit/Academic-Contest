@@ -4,7 +4,7 @@
 <base target="_top">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>รวมลิงก์ · สัปดาห์วิทยาศาสตร์ 2569</title>
+<title>รวมลิงก์ · เปิดบ้านวิชาการ 2569</title>
 
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -45,7 +45,7 @@
   .seg button.on{border-color:var(--ink);background:var(--cyan);color:var(--ink);box-shadow:0 3px 0 var(--ink)}
   .chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 12px;border-radius:999px;background:var(--chip);color:var(--muted2);white-space:nowrap}
   .chip.b{border:2px solid var(--ink);color:var(--ink)}
-  .lv-P{background:var(--mint)} .lv-L{background:var(--blue)} .lv-U{background:var(--amber)}
+  .lv-P{background:var(--mint)} .lv-L{background:var(--blue)} .lv-U{background:var(--amber)} .lv-S{background:#C9B8F0}
   .st-ok{background:var(--mint);border:2px solid var(--ink);color:var(--ink)}
   .st-wait{background:var(--cyan);border:2px solid var(--ink);color:var(--ink)}
   .st-live{background:var(--blue);border:2px solid var(--ink);color:var(--ink)}
@@ -182,6 +182,8 @@
     approveResults:{b:'กำลังอนุมัติ…', t:'กำลังอนุมัติผล', s:'สำรองข้อมูลก่อน แล้วส่งเข้าคิวประกาศ · ประมาณ 5–15 วินาที', c:'ok'},
     unapproveResults:{b:'กำลังยกเลิก…', t:'กำลังยกเลิกการอนุมัติ', s:'นำรายการนี้ออกจากคิวประกาศ', c:'warn'},
     unlockScore:{b:'กำลังปลดล็อก…'},
+    certList:{b:'กำลังดึงรายชื่อ…'}, certMake:{b:'กำลังทำ PDF…', t:'กำลังทำเกียรติบัตร PDF', s:'ใบละประมาณ 1 วินาที · 100 ใบราว 1–2 นาที อย่าปิดหน้านี้', c:'save'},
+    certOtherAdd:{b:'กำลังเพิ่ม…'}, certOtherDelete:{b:'กำลังลบ…'},
     assignCodes:{b:'กำลังออกรหัส…', t:'กำลังออกรหัสผู้แข่งขัน', s:'สุ่มลำดับแข่งให้ทีมที่ยังไม่มีรหัส', c:'calc'},
     assignAllCodes:{b:'กำลังออกรหัส…', t:'กำลังออกรหัสทุกรายการ', s:'สุ่มลำดับแข่งให้ทุกทีมที่ยังไม่มีรหัส', c:'calc'},
     generateBracket:{b:'กำลังจัดสาย…', t:'กำลังจัดสายแข่ง', s:'สุ่มคู่แข่งแบบแพ้คัดออก', c:'calc'},
@@ -362,7 +364,7 @@
     return url;
   }
   function medalChip(m){ return m ? '<span class="medal m-' + esc(m) + '">' + esc(m === 'ทอง' || m === 'เงิน' || m === 'ทองแดง' ? 'เหรียญ' + m : m) + '</span>' : ''; }
-  var LEVEL = { P:'ประถมศึกษา', L:'ม.ต้น', U:'ม.ปลาย' };
+  var LEVEL = { P:'ประถมศึกษา', L:'ม.ต้น', U:'ม.ปลาย', S:'มัธยมศึกษา' };
   var FLASK = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F1E3A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/></svg>';
 </script>
 
@@ -378,6 +380,15 @@
   .note{font-size:14px;color:var(--muted2);background:var(--bg);border:2px dashed var(--line);border-radius:14px;padding:10px 12px}
   .small-links a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px;border-top:2px dashed var(--track);text-decoration:none;font-weight:600}
   @media (max-width:640px){.hub{grid-template-columns:minmax(0,1fr)}}
+  .part{display:flex;align-items:center;gap:10px;margin:14px 0 -4px}
+  .part h2{font-size:15px;letter-spacing:.02em;color:var(--ink-2,#3A4A66);white-space:nowrap}
+  .part::after{content:"";flex:1;height:2px;background:currentColor;opacity:.12}
+  .adminZone{border-top:3px dashed rgba(15,30,58,.18);padding-top:8px;margin-top:10px}
+  .cq{display:flex;gap:8px}.cq input{flex:1;font-size:18px}
+  .cres{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+  .crow{display:flex;gap:12px;align-items:center;justify-content:space-between;border:2px solid var(--line,#0F1E3A);border-radius:12px;padding:10px 12px;background:#fff}
+  .crow b{font-size:17px}.crow mark{background:#FFE58A;padding:0 1px;border-radius:3px}
+  @media (max-width:640px){.crow{flex-direction:column;align-items:stretch}}
   .go.wide{grid-column:1/-1}
   .go.off .acts .btn{opacity:.45;pointer-events:none}
   .docs a{display:flex;align-items:center;gap:12px;padding:12px 4px;border-top:2px dashed var(--track);text-decoration:none;font-weight:600}
@@ -422,7 +433,7 @@
   details.full summary::-webkit-details-marker{display:none}
   details.full summary::before{content:'▸'} details.full[open] summary::before{content:'▾'}
   @media (max-width:860px){.charts{grid-template-columns:minmax(0,1fr)}}
-  .sP{background:var(--mint)} .sL{background:var(--blue)} .sU{background:var(--amber)}
+  .sP{background:var(--mint)} .sL{background:var(--blue)} .sU{background:var(--amber)} .sS{background:#C9B8F0}
   @media (max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.br{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px}.br .nm{white-space:normal;line-height:1.25}}
   .mx-wrap{overflow:auto;max-height:78vh;border:2px solid var(--line);border-radius:18px;background:var(--white)}
   table.mx{border-collapse:separate;border-spacing:0;font-size:13px}
@@ -450,23 +461,30 @@
 <body>
 <main class="wrap stack">
   <header class="row between" style="margin-top:8px">
-    <div class="row"><div class="logo" id="logo"></div><div><div class="muted small" id="sub">รวมลิงก์ระบบแข่งขัน</div><h1 style="font-size:26px" id="title">สัปดาห์วิทยาศาสตร์</h1></div></div>
+    <div class="row"><div class="logo" id="logo"></div><div><div class="muted small" id="sub">รวมลิงก์ระบบแข่งขัน</div><h1 style="font-size:26px" id="title">เปิดบ้านวิชาการ มจร วิทยาเขตเชียงใหม่ ๒๕๖๙ ครั้งที่ ๓</h1></div></div>
     <div class="row" id="status"></div>
   </header>
 
+  <div class="part"><h2>สำหรับโรงเรียนและผู้เข้าร่วม</h2></div>
   <section class="hub" id="hub"></section>
+
+  <section class="card stack" id="certBox" aria-labelledby="certT">
+    <div><h2 style="font-size:20px" id="certT">🎖️ ดาวน์โหลดเกียรติบัตร</h2><div class="small muted" id="certSub">พิมพ์ชื่อบางส่วน ชื่อโรงเรียน หรือชื่อรายการ อย่างน้อย 2 ตัวอักษร เช่น "กุล" ไม่ต้องพิมพ์คำนำหน้า</div></div>
+    <div class="cq"><input id="certQ" type="search" placeholder="ค้นหาชื่อ…" aria-label="ค้นหาเกียรติบัตร" autocomplete="off"></div>
+    <div class="cres" id="certRes" aria-live="polite"></div>
+  </section>
 
   <section class="card stack" aria-labelledby="dashT">
     <div class="row between"><div><h2 style="font-size:20px" id="dashT">ภาพรวมการสมัคร</h2><div class="small muted" id="dashSub"></div></div><button class="btn btn-sm" id="dashR">รีเฟรช</button></div>
     <div class="stats" id="stats"></div>
-    <div class="legend"><span><i class="sP"></i>ประถม</span><span><i class="sL"></i>ม.ต้น</span><span><i class="sU"></i>ม.ปลาย</span></div>
+    <div class="legend"><span><i class="sP"></i>ประถม</span><span><i class="sL"></i>ม.ต้น</span><span><i class="sU"></i>ม.ปลาย</span><span><i class="sS"></i>มัธยม (รวม)</span></div>
     <div class="row between">
       <div class="seg" role="tablist" aria-label="มุมมองกราฟ" id="chTabs"></div>
       <span class="small muted" id="chHint">แตะแถวเพื่อดูรายละเอียด</span>
     </div>
     <div class="bars" id="chart"><div class="muted"><span class="spin"></span> กำลังโหลด</div></div>
     <details class="full" id="fullD">
-      <summary>ดูตารางเต็ม: รายการที่แต่ละโรงเรียนส่ง (52 รายการ)</summary>
+      <summary id="mxSum">ดูตารางเต็ม: รายการที่แต่ละโรงเรียนส่ง</summary>
       <div class="stack" style="margin-top:12px">
         <div class="row" role="group" aria-label="เลือกระดับ" id="mxLv"></div>
         <div class="mx-wrap" id="mx"></div>
@@ -475,15 +493,23 @@
   </section>
 
   <section class="card stack" id="docBox" aria-labelledby="docT">
-    <div class="row between"><h2 style="font-size:20px" id="docT">เอกสารต่างๆ</h2><button class="btn btn-sm" id="docEdit">จัดการลิงก์และเอกสาร</button></div>
+    <h2 style="font-size:20px" id="docT">เอกสารต่างๆ</h2>
     <div class="docs" id="docs"><div class="muted small"><span class="spin"></span> กำลังโหลด</div></div>
   </section>
 
-  <section class="soft">
-    <h2 style="font-size:18px;margin-bottom:4px">สำหรับผู้ดูแลระบบ</h2>
-    <div class="small muted">เปิดได้เฉพาะบัญชี Google ที่มีสิทธิ์ในไฟล์</div>
-    <div class="small-links" id="admin"></div>
-  </section>
+  <div class="adminZone stack">
+    <div class="part"><h2>สำหรับคณะกรรมการและผู้ดูแลระบบ</h2></div>
+    <section class="hub" id="hubA"></section>
+    <section class="card stack" aria-labelledby="docAT">
+      <div class="row between"><h2 style="font-size:18px" id="docAT">เอกสารเฉพาะผู้ดูแล</h2><button class="btn btn-sm" id="docEdit">จัดการลิงก์และเอกสาร</button></div>
+      <div class="docs" id="docsA"><div class="muted small">เข้าสู่ระบบด้วยปุ่ม "จัดการลิงก์และเอกสาร" เพื่อดูเอกสารเฉพาะผู้ดูแล</div></div>
+    </section>
+    <section class="soft">
+      <h2 style="font-size:18px;margin-bottom:4px">ไฟล์ระบบ</h2>
+      <div class="small muted">เปิดได้เฉพาะบัญชี Google ที่มีสิทธิ์ในไฟล์</div>
+      <div class="small-links" id="admin"></div>
+    </section>
+  </div>
 </main>
 <script>
   var APP_URL = APP.front();
@@ -492,24 +518,34 @@
 
   var PAGES = [
     { key:'', ic:'✍️', bg:'var(--mint)', title:'สมัครแข่งขัน', who:'โรงเรียน · เลือกชื่อโรงเรียน + รหัสผ่าน', share:true },
-    { key:'admin', ic:'🧭', bg:'var(--cyan)', title:'ศูนย์ควบคุมการแข่งขัน', who:'กรรมการกลาง · อีเมล + PIN' },
-    { key:'announce', ic:'📣', bg:'var(--amber)', title:'คิวประกาศผล', who:'ผู้ประกาศ · อีเมล + PIN' },
-    { key:'board', ic:'🏆', bg:'var(--gold)', title:'จอแสดงผล (ทีวี)', who:'เปิดบนจอใหญ่ · ไม่ต้องเข้าสู่ระบบ', share:true },
-    { url:'', ic:'📘', bg:'var(--indigo)', title:'กติกาการแข่งขัน', who:'ทุกรายการ · ทุกคนเปิดได้', share:true, wide:true }
+    { key:'board', ic:'🏆', bg:'var(--gold)', title:'จอแสดงผล (ทีวี)', who:'ผลการแข่งขันสด · ไม่ต้องเข้าสู่ระบบ', share:true },
+    { url:'', rules:true, ic:'📘', bg:'var(--indigo)', title:'กติกาการแข่งขัน', who:'ทุกรายการ · ทุกคนเปิดได้', share:true },
+    { cert:true, ic:'🎖️', bg:'var(--pink,#FFB3C7)', title:'ดาวน์โหลดเกียรติบัตร', who:'ค้นหาชื่อแล้วดาวน์โหลด PDF ได้เอง' },
+    { key:'admin', adm:true, ic:'🧭', bg:'var(--cyan)', title:'ศูนย์ควบคุมการแข่งขัน', who:'กรรมการกลาง · อีเมล + PIN' },
+    { key:'announce', adm:true, ic:'📣', bg:'var(--amber)', title:'คิวประกาศผล', who:'ผู้ประกาศ · อีเมล + PIN' }
   ];
-  var LINKS = { rules: '', docs: null };
+  var LINKS = { rules: '', docs: null, certOpen: null };
   function urlOf(p){ return p.url !== undefined ? p.url : APP_URL + (p.key ? '?page=' + p.key : ''); }
 
+  function card(p, i){
+    if(p.cert){
+      var off = LINKS.certOpen === false;
+      return '<div class="card go' + (off ? ' off' : '') + '"><div class="row"><span class="ic" style="background:' + p.bg + '" aria-hidden="true">' + p.ic + '</span><div><h2>' + esc(p.title) + '</h2><div class="who">' + esc(off ? 'ยังไม่เปิดให้ดาวน์โหลด · เปิดหลังประกาศผล' : p.who) + '</div></div></div>' +
+        '<div class="acts"><button class="btn btn-primary" id="goCert">ค้นหาชื่อ</button><button class="btn" data-copy="' + i + '">คัดลอกลิงก์</button></div></div>';
+    }
+    var u = urlOf(p), off2 = p.url !== undefined && !u;
+    return '<div class="card go' + (off2 ? ' off' : '') + '"><div class="row"><span class="ic" style="background:' + p.bg + '" aria-hidden="true">' + p.ic + '</span><div><h2>' + esc(p.title) + '</h2><div class="who">' + esc(off2 ? 'ยังไม่ได้ใส่ลิงก์ · กรรมการกลางกด "จัดการลิงก์และเอกสาร"' : p.who) + '</div></div></div>' +
+      '<div class="acts"><a class="btn btn-primary" href="' + esc(u || '#') + '" target="_blank" rel="noopener">เปิดหน้า</a><button class="btn" data-copy="' + i + '">คัดลอกลิงก์</button></div></div>';
+  }
+  function certLink(){ return (APP.isStatic ? location.href.split('#')[0] : APP_URL + '?page=links') + '#certBox'; }
   function drawHub(){
-    PAGES[4].url = LINKS.rules;
-    $('hub').innerHTML = PAGES.map(function(p, i){
-      var u = urlOf(p), off = p.url !== undefined && !u;
-      return '<div class="card go' + (p.wide ? ' wide' : '') + (off ? ' off' : '') + '"><div class="row"><span class="ic" style="background:' + p.bg + '" aria-hidden="true">' + p.ic + '</span><div><h2>' + esc(p.title) + '</h2><div class="who">' + esc(off ? 'ยังไม่ได้ใส่ลิงก์ · กรรมการกลางกด "จัดการลิงก์และเอกสาร" ด้านล่าง' : p.who) + '</div></div></div>' +
-        '<div class="acts"><a class="btn btn-primary" href="' + esc(u || '#') + '" target="_blank" rel="noopener">เปิดหน้า</a><button class="btn" data-copy="' + i + '">คัดลอกลิงก์</button></div></div>';
-    }).join('');
+    PAGES.forEach(function(p){ if(p.rules) p.url = LINKS.rules; });
+    $('hub').innerHTML = PAGES.map(function(p, i){ return p.adm ? '' : card(p, i); }).join('');
+    $('hubA').innerHTML = PAGES.map(function(p, i){ return p.adm ? card(p, i) : ''; }).join('');
+    if($('goCert')) $('goCert').onclick = function(){ $('certBox').scrollIntoView({ behavior: 'smooth' }); setTimeout(function(){ $('certQ').focus(); }, 400); };
     Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function(b){
       b.onclick = function(){
-        var p = PAGES[+b.dataset.copy], u = urlOf(p);
+        var p = PAGES[+b.dataset.copy], u = p.cert ? certLink() : urlOf(p);
         var done = function(){ toast('คัดลอกลิงก์ "' + p.title + '" แล้ว'); };
         if (navigator.clipboard) navigator.clipboard.writeText(u).then(done, function(){ showCopy('คัดลอกลิงก์นี้', u); });
         else showCopy('คัดลอกลิงก์นี้', u);
@@ -520,14 +556,16 @@
 
   /* ---------- เอกสารต่างๆ ---------- */
   var DOC_IC = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F1E3A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>';
+  function docHtml(arr){ return arr.map(function(d){ return '<a href="' + esc(d.url) + '" target="_blank" rel="noopener"><span class="dic">' + DOC_IC + '</span><span class="grow">' + esc(d.name) + '</span><span class="muted">↗</span></a>'; }).join(''); }
   function drawDocs(list, admin){
-    var all = (list || []);
-    $('docs').innerHTML = all.length ? all.map(function(d){ return '<a href="' + esc(d.url) + '" target="_blank" rel="noopener"><span class="dic">' + DOC_IC + '</span><span class="grow">' + esc(d.name) + (d.who === 'ผู้ดูแล' ? ' <span class="chip">เฉพาะผู้ดูแล</span>' : '') + '</span><span class="muted">↗</span></a>'; }).join('')
-      : '<div class="muted small">ยังไม่มีเอกสาร</div>';
+    var all = list || [];
+    var pub = all.filter(function(d){ return d.who !== 'ผู้ดูแล'; }), adm = all.filter(function(d){ return d.who === 'ผู้ดูแล'; });
+    $('docs').innerHTML = pub.length ? docHtml(pub) : '<div class="muted small">ยังไม่มีเอกสาร</div>';
+    if(admin) $('docsA').innerHTML = adm.length ? docHtml(adm) : '<div class="muted small">ยังไม่มีเอกสารเฉพาะผู้ดูแล</div>';
   }
   APP.tokenKey = 'staffTok'; APP.persist = true; // ใช้การเข้าระบบเดียวกับศูนย์ควบคุม
   api('linksInfo').then(function(r){
-    LINKS.rules = r.rules || ''; drawHub(); drawDocs(r.docs);
+    LINKS.rules = r.rules || ''; LINKS.certOpen = r.certOpen !== false; drawHub(); drawDocs(r.docs); certState();
     if(APP.isStatic){ ADMIN = r.adminLinks || []; drawAdmin(); }
     if(APP.token) api('linksAdmin', APP.token).then(function(a){ LINKS.rules = a.rules; LINKS.docs = a.docs; drawHub(); drawDocs(a.docs, true); }).catch(function(){});
   }).catch(function(e){ $('docs').innerHTML = '<div class="alert">' + esc(e.message) + '</div>'; });
@@ -548,6 +586,7 @@
     }).catch(function(){}); };
   }
   function docEditor(a){
+    drawDocs(a.docs, true);
     var docs = (a.docs || []).map(function(d){ return { name: d.name, url: d.url, who: d.who }; });
     if(!docs.length) docs.push({ name: '', url: '', who: 'ทุกคน' });
     var draw = function(){
@@ -574,11 +613,52 @@
     draw();
   }
 
+
+  /* ---------- ค้นหาเกียรติบัตร ---------- */
+  var CS = { t: 0, seq: 0 };
+  function certState(){
+    var off = LINKS.certOpen === false;
+    $('certQ').disabled = off;
+    $('certSub').textContent = off ? 'ยังไม่เปิดให้ดาวน์โหลด คณะกรรมการจะเปิดหลังประกาศผลครบ' : 'พิมพ์ชื่อบางส่วน ชื่อโรงเรียน หรือชื่อรายการ อย่างน้อย 2 ตัวอักษร เช่น "กุล" ไม่ต้องพิมพ์คำนำหน้า';
+  }
+  function hl(text, q){
+    var t = String(text || ''), k = q.replace(/\s+/g, '');
+    if(k.length < 2) return esc(t);
+    var flat = '', map = [];
+    for(var i = 0; i < t.length; i++){ if(!/\s/.test(t[i])){ map.push(i); flat += t[i].toLowerCase(); } }
+    var at = flat.indexOf(k.toLowerCase());
+    if(at < 0) return esc(t);
+    var a = map[at], b = map[at + k.length - 1] + 1;
+    return esc(t.slice(0, a)) + '<mark>' + esc(t.slice(a, b)) + '</mark>' + esc(t.slice(b));
+  }
+  function certFind(){
+    var q = $('certQ').value.trim(), my = ++CS.seq;
+    if(q.replace(/\s+/g, '').length < 2){ $('certRes').innerHTML = ''; return; }
+    $('certRes').innerHTML = '<div class="muted small"><span class="spin"></span> กำลังค้นหา</div>';
+    api('certSearch', q).then(function(r){
+      if(my !== CS.seq) return;
+      if(!r.open){ LINKS.certOpen = false; certState(); drawHub(); $('certRes').innerHTML = ''; return; }
+      var core = q.replace(/^(พระมหา|พระครู|พระ|สามเณร|ส\.ณ\.|ด\.ช\.|ด\.ญ\.|เด็กชาย|เด็กหญิง|นางสาว|นาย|นาง|น\.ส\.|ครู)/, '');
+      $('certRes').innerHTML = r.rows.length ? r.rows.map(function(x){
+        return '<div class="crow"><div><b>' + hl(x.name, core) + '</b> <span class="chip">' + esc(x.kind) + '</span><div class="small muted">' + hl(x.room, core) + (x.what ? ' · ' + hl(x.what, core) : '') + '</div></div>' +
+          '<button class="btn btn-primary" data-cno="' + esc(x.no) + '">ดาวน์โหลด</button></div>';
+      }).join('') + (r.more ? '<div class="small muted">พบ ' + r.total + ' รายการ แสดง 30 รายการแรก พิมพ์ให้ละเอียดขึ้นเพื่อกรอง</div>' : '')
+        : '<div class="muted">ไม่พบชื่อนี้ ลองพิมพ์ให้สั้นลง เช่น ชื่อเล่นบางส่วนหรือนามสกุล</div>';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-cno]'), function(b){ b.onclick = function(){
+        b.disabled = true; b.innerHTML = '<span class="spin" aria-hidden="true"></span> กำลังทำไฟล์';
+        api('certOne', b.dataset.cno).then(function(f){ b.disabled = false; b.textContent = 'ดาวน์โหลด'; certModal(f); })
+          .catch(function(e){ b.disabled = false; b.textContent = 'ดาวน์โหลด'; toast(e.message, true); });
+      }; });
+    }).catch(function(e){ if(my === CS.seq) $('certRes').innerHTML = '<div class="alert">' + esc(e.message) + '</div>'; });
+  }
+  if(location.hash === '#certBox') setTimeout(function(){ $('certBox').scrollIntoView(); $('certQ').focus(); }, 300);
+  $('certQ').oninput = function(){ clearTimeout(CS.t); CS.t = setTimeout(certFind, 350); };
+
   function drawAdmin(){ $('admin').innerHTML = ADMIN.map(function(a){ return '<a href="' + esc(a.url) + '" target="_blank" rel="noopener"><span>' + esc(a.name) + '</span><span class="muted">↗</span></a>'; }).join(''); }
   drawAdmin();
 
   api('publicInfo').then(function(i){
-    $('title').textContent = i.name || 'สัปดาห์วิทยาศาสตร์';
+    $('title').textContent = i.name || 'เปิดบ้านวิชาการ มจร วิทยาเขตเชียงใหม่ ๒๕๖๙ ครั้งที่ ๓';
     var chips = [];
     chips.push('<span class="chip b ' + (i.open ? 'st-ok' : '') + '">' + (i.open ? 'เปิดรับสมัคร' + (i.closeDate ? ' ถึง ' + esc(i.closeDate) : '') : 'ปิดรับสมัคร') + '</span>');
     if (i.eventDate) chips.push('<span class="chip b" style="background:var(--indigo)">วันแข่ง ' + esc(i.eventDate) + '</span>');
@@ -590,7 +670,7 @@
     api('regStats').then(function(d){ b.disabled = false; CH.anim = true; drawStats(d); MX.d = d; if($('fullD').open) drawMatrix(); }).catch(function(e){ b.disabled = false; $('chart').innerHTML = '<div class="alert">' + esc(e.message) + '</div>'; });
   }
   var CH = { view: 'sc', open: null, d: null, anim: true };
-  var L3 = [['P','ประถม'],['L','ม.ต้น'],['U','ม.ปลาย']];
+  var L3 = [['P','ประถม'],['L','ม.ต้น'],['U','ม.ปลาย'],['S','มัธยม (รวม)']];
   function bar(key, name, parts, tot, max, tip, cls){
     var seg = parts.map(function(p){ var w = p.v / max * 100; return p.v ? '<span class="s' + p.k + '" data-w="' + w + '" style="width:' + (CH.anim ? 0 : w) + '%">' + p.v + '</span>' : ''; }).join('');
     var open = CH.open === key;
@@ -599,6 +679,7 @@
   function drawStats(d){
     if(d) CH.d = d; d = CH.d;
     var rs = d.rooms;
+    if(d.events && d.events.length) $('mxSum').textContent = 'ดูตารางเต็ม: รายการที่แต่ละโรงเรียนส่ง (' + d.events.length + ' รายการ)';
     var sum = function(k){ return rs.reduce(function(a, r){ return a + r[k]; }, 0); };
     var joined = rs.filter(function(r){ return r.teams; }).length;
     var tile = function(t, n, cls){ return '<div class="tile"><div class="small muted">' + (cls ? '<i class="' + cls + '" style="display:inline-block;width:10px;height:10px;border-radius:3px;border:2px solid var(--ink);margin-right:6px"></i>' : '') + t + '</div><div class="display">' + n + '</div></div>'; };
@@ -609,7 +690,7 @@
     var lvOf = {}, evById = {}; d.events.forEach(function(e){ lvOf[e.id] = e.level; evById[e.id] = e; });
     var html = '';
     if(CH.view === 'sc'){
-      var sc = rs.map(function(r){ var n = { P: 0, L: 0, U: 0 }; Object.keys(r.ev).forEach(function(id){ if(lvOf[id]) n[lvOf[id]]++; }); return { r: r, n: n, t: n.P + n.L + n.U }; })
+      var sc = rs.map(function(r){ var n = { P: 0, L: 0, U: 0, S: 0 }; Object.keys(r.ev).forEach(function(id){ if(lvOf[id]) n[lvOf[id]]++; }); return { r: r, n: n, t: n.P + n.L + n.U + n.S }; })
         .sort(function(a, b){ return b.t - a.t || a.r.code.localeCompare(b.r.code); });
       var maxS = Math.max.apply(null, sc.map(function(x){ return x.t; }).concat([1]));
       html = '<div class="small muted">จำนวนรายการที่แต่ละโรงเรียนส่ง เรียงจากมากไปน้อย</div>' + sc.map(function(x){
@@ -617,8 +698,8 @@
         var tip = x.r.name + ' · ' + L3.map(function(l){ return l[1] + ' ' + x.n[l[0]]; }).join(' · ') + ' รายการ';
         var row = bar(key, x.r.short, L3.map(function(l){ return { k: l[0], v: x.n[l[0]] }; }), x.t, maxS, tip, x.t ? '' : 'zero');
         if(CH.open !== key) return row;
-        var det = '<div class="dt"><div style="font-weight:700;margin-bottom:8px">' + esc(x.r.name) + '</div><div class="nums">' + L3.map(function(l){ return '<div class="tile"><div class="small muted"><i class="s' + l[0] + '" style="display:inline-block;width:10px;height:10px;border-radius:3px;border:2px solid var(--ink);margin-right:6px"></i>' + l[1] + '</div><div class="display">' + x.n[l[0]] + ' <span class="small muted">รายการ · ' + x.r[l[0]] + ' รูป</span></div></div>'; }).join('') + '</div>';
-        det += L3.map(function(l){
+        var det = '<div class="dt"><div style="font-weight:700;margin-bottom:8px">' + esc(x.r.name) + '</div><div class="nums">' + L3.filter(function(l){ return l[0] !== 'S' || x.n.S; }).map(function(l){ return '<div class="tile"><div class="small muted"><i class="s' + l[0] + '" style="display:inline-block;width:10px;height:10px;border-radius:3px;border:2px solid var(--ink);margin-right:6px"></i>' + l[1] + '</div><div class="display">' + x.n[l[0]] + ' <span class="small muted">รายการ · ' + x.r[l[0]] + ' รูป</span></div></div>'; }).join('') + '</div>';
+        det += L3.filter(function(l){ return l[0] !== 'S' || x.n.S; }).map(function(l){
           var list = d.events.filter(function(e){ return e.level === l[0] && x.r.ev[e.id]; });
           return '<div class="lvrow"><div class="lvh"><span class="chip b s' + l[0] + '">' + l[1] + '</span></div><div class="items">' + (list.length ? list.map(function(e){ return '<span class="it">' + esc(e.g.replace(/^0/, '') + '. ' + e.name) + '</span>'; }).join('') : '<span class="muted small">ไม่ได้ส่ง</span>') + '</div></div>';
         }).join('') + '<div class="small muted" style="margin-top:6px">รวม ' + x.t + ' รายการ · นักเรียน ' + x.r.total + ' รูป</div></div>';
@@ -626,14 +707,14 @@
       }).join('');
     } else {
       var groups = [];
-      d.events.forEach(function(e){ var g = groups[groups.length - 1]; if(!g || g.g !== e.g) groups.push(g = { g: e.g, name: e.name, n: { P: 0, L: 0, U: 0 }, ids: {} }); g.ids[e.level] = e.id; g.n[e.level] += rs.filter(function(r){ return r.ev[e.id]; }).length; });
-      var maxE = Math.max.apply(null, groups.map(function(g){ return g.n.P + g.n.L + g.n.U; }).concat([1]));
+      d.events.forEach(function(e){ var g = groups[groups.length - 1]; if(!g || g.g !== e.g) groups.push(g = { g: e.g, name: e.name, n: { P: 0, L: 0, U: 0, S: 0 }, ids: {} }); g.ids[e.level] = e.id; g.n[e.level] += rs.filter(function(r){ return r.ev[e.id]; }).length; });
+      var maxE = Math.max.apply(null, groups.map(function(g){ return g.n.P + g.n.L + g.n.U + g.n.S; }).concat([1]));
       html = '<div class="small muted">จำนวนโรงเรียนที่ส่งแต่ละกิจกรรม รวมทุกระดับ</div>' + groups.map(function(g){
-        var key = 'g' + g.g, tot = g.n.P + g.n.L + g.n.U;
+        var key = 'g' + g.g, tot = g.n.P + g.n.L + g.n.U + g.n.S;
         var tip = g.name + ' · ' + L3.filter(function(l){ return g.ids[l[0]]; }).map(function(l){ return l[1] + ' ' + g.n[l[0]]; }).join(' · ') + ' โรงเรียน';
         var row = bar(key, g.g.replace(/^0/, '') + '. ' + g.name, L3.map(function(l){ return { k: l[0], v: g.n[l[0]] }; }), tot, maxE, tip, tot ? '' : 'none zero');
         if(CH.open !== key) return row;
-        var det = '<div class="dt">' + L3.map(function(l){
+        var det = '<div class="dt">' + L3.filter(function(l){ return l[0] !== 'S' || g.ids.S; }).map(function(l){
           var id = g.ids[l[0]];
           if(!id) return '<div class="lvrow"><div class="lvh"><span class="chip b s' + l[0] + '">' + l[1] + '</span></div><div class="muted small">ไม่มีรายการระดับนี้</div></div>';
           var list = rs.filter(function(r){ return r.ev[id]; });
@@ -660,7 +741,7 @@
   var LVN = { P: 'ประถม', L: 'ม.ต้น', U: 'ม.ปลาย' }, LVS = { P: 'ป', L: 'ต', U: 'ล' };
   function drawMatrix(d){
     if(d) MX.d = d; d = MX.d; if(!d) return;
-    $('mxLv').innerHTML = [['all','ทุกระดับ'],['P','ประถม'],['L','ม.ต้น'],['U','ม.ปลาย']].map(function(l){ return '<button class="btn btn-sm' + (MX.lv === l[0] ? ' btn-accent' : '') + '" data-mx="' + l[0] + '">' + l[1] + '</button>'; }).join('');
+    $('mxLv').innerHTML = [['all','ทุกระดับ'],['P','ประถม'],['L','ม.ต้น'],['U','ม.ปลาย'],['S','มัธยม (รวม)']].map(function(l){ return '<button class="btn btn-sm' + (MX.lv === l[0] ? ' btn-accent' : '') + '" data-mx="' + l[0] + '">' + l[1] + '</button>'; }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('[data-mx]'), function(b){ b.onclick = function(){ MX.lv = b.dataset.mx; drawMatrix(); }; });
     var evs = d.events.filter(function(e){ return MX.lv === 'all' || e.level === MX.lv; });
     var groups = [];

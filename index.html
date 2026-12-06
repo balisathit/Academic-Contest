@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <script>/* ลิงก์แบบเดิม ?page=judge&t=... ใช้ได้ต่อ */(function(){try{var p=new URLSearchParams(location.search).get('page');if(p&&/^(judge|admin|announce|board|links)$/.test(p))location.replace(p+'.html'+location.search);}catch(e){}})();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>สมัครแข่งขัน · สัปดาห์วิทยาศาสตร์ 2569</title>
+<title>สมัครแข่งขัน · เปิดบ้านวิชาการ 2569</title>
 
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,7 +46,7 @@
   .seg button.on{border-color:var(--ink);background:var(--cyan);color:var(--ink);box-shadow:0 3px 0 var(--ink)}
   .chip{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 12px;border-radius:999px;background:var(--chip);color:var(--muted2);white-space:nowrap}
   .chip.b{border:2px solid var(--ink);color:var(--ink)}
-  .lv-P{background:var(--mint)} .lv-L{background:var(--blue)} .lv-U{background:var(--amber)}
+  .lv-P{background:var(--mint)} .lv-L{background:var(--blue)} .lv-U{background:var(--amber)} .lv-S{background:#C9B8F0}
   .st-ok{background:var(--mint);border:2px solid var(--ink);color:var(--ink)}
   .st-wait{background:var(--cyan);border:2px solid var(--ink);color:var(--ink)}
   .st-live{background:var(--blue);border:2px solid var(--ink);color:var(--ink)}
@@ -183,6 +183,8 @@
     approveResults:{b:'กำลังอนุมัติ…', t:'กำลังอนุมัติผล', s:'สำรองข้อมูลก่อน แล้วส่งเข้าคิวประกาศ · ประมาณ 5–15 วินาที', c:'ok'},
     unapproveResults:{b:'กำลังยกเลิก…', t:'กำลังยกเลิกการอนุมัติ', s:'นำรายการนี้ออกจากคิวประกาศ', c:'warn'},
     unlockScore:{b:'กำลังปลดล็อก…'},
+    certList:{b:'กำลังดึงรายชื่อ…'}, certMake:{b:'กำลังทำ PDF…', t:'กำลังทำเกียรติบัตร PDF', s:'ใบละประมาณ 1 วินาที · 100 ใบราว 1–2 นาที อย่าปิดหน้านี้', c:'save'},
+    certOtherAdd:{b:'กำลังเพิ่ม…'}, certOtherDelete:{b:'กำลังลบ…'},
     assignCodes:{b:'กำลังออกรหัส…', t:'กำลังออกรหัสผู้แข่งขัน', s:'สุ่มลำดับแข่งให้ทีมที่ยังไม่มีรหัส', c:'calc'},
     assignAllCodes:{b:'กำลังออกรหัส…', t:'กำลังออกรหัสทุกรายการ', s:'สุ่มลำดับแข่งให้ทุกทีมที่ยังไม่มีรหัส', c:'calc'},
     generateBracket:{b:'กำลังจัดสาย…', t:'กำลังจัดสายแข่ง', s:'สุ่มคู่แข่งแบบแพ้คัดออก', c:'calc'},
@@ -363,7 +365,7 @@
     return url;
   }
   function medalChip(m){ return m ? '<span class="medal m-' + esc(m) + '">' + esc(m === 'ทอง' || m === 'เงิน' || m === 'ทองแดง' ? 'เหรียญ' + m : m) + '</span>' : ''; }
-  var LEVEL = { P:'ประถมศึกษา', L:'ม.ต้น', U:'ม.ปลาย' };
+  var LEVEL = { P:'ประถมศึกษา', L:'ม.ต้น', U:'ม.ปลาย', S:'มัธยมศึกษา' };
   var FLASK = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F1E3A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/></svg>';
 </script>
 
@@ -397,7 +399,7 @@
   function renderLogin(msg){
     $('app').innerHTML =
       '<div class="login card">' +
-        '<div class="row" style="margin-bottom:14px"><div class="logo">' + FLASK + '</div><div><div class="muted small">ระบบรับสมัครแข่งขัน</div><h1 style="font-size:24px">สัปดาห์วิทยาศาสตร์</h1></div></div>' +
+        '<div class="row" style="margin-bottom:14px"><div class="logo">' + FLASK + '</div><div><div class="muted small">ระบบรับสมัครแข่งขัน</div><h1 style="font-size:24px" id="evName">' + esc(window.EV_NAME || 'เปิดบ้านวิชาการ มจร วิทยาเขตเชียงใหม่ ๒๕๖๙ ครั้งที่ ๓') + '</h1></div></div>' +
         (msg ? '<div class="alert" style="margin-bottom:12px">' + esc(msg) + '</div>' : '') +
         '<form id="lf" class="stack">' +
           '<div class="field"><label for="code">โรงเรียน</label><select id="code" required><option value="">กำลังโหลดรายชื่อ…</option></select></div>' +
@@ -530,7 +532,7 @@
   function segBtn(v, label){ return '<button data-view="' + v + '" class="' + (UI.view === v ? 'on' : '') + '" aria-pressed="' + (UI.view === v) + '">' + esc(label) + '</button>'; }
 
   function renderList(){
-    var lv = [['all','ทั้งหมด'],['P','ประถม'],['L','ม.ต้น'],['U','ม.ปลาย']];
+    var lv = [['all','ทั้งหมด'],['P','ประถม'],['L','ม.ต้น'],['U','ม.ปลาย'],['S','มัธยม (รวม)']];
     var rows = D.events.filter(function(e){ return UI.level === 'all' || e.level === UI.level; });
     var html = '<div class="lists"><section class="soft" aria-label="รายการแข่งขัน">' +
       '<div class="row between" style="padding:18px 22px"><h2 style="font-size:22px">รายการแข่งขัน</h2><div class="row" role="group" aria-label="กรองตามระดับ">' +
@@ -551,7 +553,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-pick]'), function(b){ b.onclick = function(){ openForm(b.dataset.pick); }; });
   }
 
-  var GRADES = { P:['ป.1','ป.2','ป.3','ป.4','ป.5','ป.6'], L:['ม.1','ม.2','ม.3'], U:['ม.4','ม.5','ม.6'] };
+  var GRADES = { P:['ป.1','ป.2','ป.3','ป.4','ป.5','ป.6'], L:['ม.1','ม.2','ม.3'], U:['ม.4','ม.5','ม.6'], S:['ม.1','ม.2','ม.3','ม.4','ม.5','ม.6'] };
   var PREFIX = ['สามเณร','พระ','พระมหา','เด็กชาย','เด็กหญิง','นาย','นางสาว'];
   function stById(id){ return D.students.filter(function(x){ return x.id === id; })[0]; }
   function tById(id){ return D.teachers.filter(function(x){ return x.id === id; })[0]; }
@@ -660,7 +662,7 @@
   function renderReview(){
     var html = '<section class="stack"><div class="card row between"><div><h2 style="font-size:22px">สรุปการสมัคร · ' + esc(D.room.name) + '</h2><div class="muted small">' + D.regs.length + ' รายการ · แก้ไขได้ถึงวันปิดรับสมัคร</div></div><div class="row noprint"><button class="btn" onclick="window.print()">พิมพ์ใบสรุป</button></div></div>';
     if(!D.regs.length) html += '<div class="soft muted" style="text-align:center">ยังไม่ได้สมัครรายการใด</div>';
-    ['P','L','U'].forEach(function(l){
+    ['P','L','U','S'].forEach(function(l){
       var rs = D.regs.filter(function(r){ var e = evById(r.eventId); return e && e.level === l; });
       if(!rs.length) return;
       html += '<div class="soft" style="padding:0;overflow:hidden"><div class="row" style="padding:16px 22px"><span class="chip b lv-' + l + '" style="font-size:16px">' + LEVEL[l] + '</span><span class="muted small">' + rs.length + ' รายการ</span></div>';
