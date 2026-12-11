@@ -137,6 +137,11 @@
   @keyframes ldin{from{opacity:0}to{opacity:1}}
   .ld-page{max-width:520px;margin:48px auto}
   @media (prefers-reduced-motion:reduce){.ld-f .bub,.ld-f .liq,.ld-bar i,#ldOv{animation:none}.ld-f .bub{opacity:1}.ld-bar i{left:30%}}
+  /* แถบย้อนกลับ/โหลดใหม่ เมื่อเปิดจากไอคอนบนหน้าจอโฮม (โหมดเต็มจอไม่มีปุ่มของเบราว์เซอร์) */
+  .appbar{display:flex;gap:8px;align-items:center;padding:8px 12px 0;max-width:1200px;margin:0 auto}
+  .appbar button{font-family:inherit;font-size:14px;font-weight:700;min-height:38px;padding:4px 14px;border-radius:999px;border:2px solid var(--ink);background:var(--white);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+  .appbar.float{position:fixed;top:8px;left:8px;z-index:9999;padding:0;transition:opacity .4s}
+  .appbar.float.hide{opacity:0;pointer-events:none}
 </style>
 <script>
   var APP = {
@@ -510,6 +515,31 @@
       };
     }
   };
+  /* โหมดแอปบนหน้าจอโฮม: เพิ่มปุ่ม ← ย้อนกลับ / ⟳ โหลดใหม่ ด้านบน */
+  (function(){
+    var sa = window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    if(!sa) return;
+    function add(){
+      if(document.getElementById('appbar')) return;
+      var board = /board/i.test(location.pathname + location.search);
+      var bar = document.createElement('div');
+      bar.id = 'appbar'; bar.className = 'appbar' + (board ? ' float' : '');
+      bar.innerHTML = '<button type="button" id="ab-back" aria-label="ย้อนกลับ">← ย้อนกลับ</button><button type="button" id="ab-rel" aria-label="โหลดใหม่">⟳ โหลดใหม่</button>';
+      document.body.insertBefore(bar, document.body.firstChild);
+      document.getElementById('ab-back').onclick = function(){
+        var home = /links(\.html)?$|page=links/.test(location.pathname + location.search);
+        if(history.length > 1) history.back();
+        else if(!home) location.href = /\.html/.test(location.pathname) ? 'links.html' : '?page=links';
+      };
+      document.getElementById('ab-rel').onclick = function(){ location.reload(); };
+      if(board){
+        var t; var show = function(){ bar.classList.remove('hide'); clearTimeout(t); t = setTimeout(function(){ bar.classList.add('hide'); }, 4000); };
+        ['touchstart', 'mousemove', 'click'].forEach(function(ev){ document.addEventListener(ev, show, { passive: true }); });
+        show();
+      }
+    }
+    if(document.body) add(); else document.addEventListener('DOMContentLoaded', add);
+  })();
 </script>
 
 <style>
