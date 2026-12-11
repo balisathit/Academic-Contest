@@ -280,6 +280,13 @@
       throw new Error(msg.replace(/^Error:\s*/, ''));
     });
   }
+  /* '22/12/2026' → '22 ธ.ค. 2569' (วันที่จากระบบเป็น ค.ศ.) */
+  function thDate(s){
+    var m = String(s || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if(!m) return String(s || '');
+    var y = Number(m[3]); if(y < 2400) y += 543;
+    return Number(m[1]) + ' ' + ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][Number(m[2]) - 1] + ' ' + y;
+  }
   function esc(s){ return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function $(id){ return document.getElementById(id); }
   var _toastT;
@@ -791,8 +798,8 @@
   api('publicInfo').then(function(i){
     $('title').textContent = i.name || 'เปิดบ้านวิชาการ มจร วิทยาเขตเชียงใหม่ ๒๕๖๙ ครั้งที่ ๓';
     var chips = [];
-    chips.push('<span class="chip b ' + (i.open ? 'st-ok' : '') + '">' + (i.open ? 'เปิดรับสมัคร' + (i.closeDate ? ' ถึง ' + esc(i.closeDate) : '') : 'ปิดรับสมัคร') + '</span>');
-    if (i.eventDate) chips.push('<span class="chip b" style="background:var(--indigo)">วันแข่ง ' + esc(i.eventDate) + '</span>');
+    chips.push('<span class="chip b ' + (i.open ? 'st-ok' : '') + '">' + (i.open ? (i.closeDate ? 'สมัครได้ตั้งแต่วันนี้ ถึง ' + esc(thDate(i.closeDate)) : 'เปิดรับสมัคร') : 'ปิดรับสมัคร') + '</span>');
+    if (i.eventDate) chips.push('<span class="chip b" style="background:var(--indigo)">วันแข่ง ' + esc(thDate(i.eventDate)) + '</span>');
     $('status').innerHTML = chips.join('');
   }).catch(function(){});
 

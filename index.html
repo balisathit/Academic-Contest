@@ -281,6 +281,13 @@
       throw new Error(msg.replace(/^Error:\s*/, ''));
     });
   }
+  /* '22/12/2026' → '22 ธ.ค. 2569' (วันที่จากระบบเป็น ค.ศ.) */
+  function thDate(s){
+    var m = String(s || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+    if(!m) return String(s || '');
+    var y = Number(m[3]); if(y < 2400) y += 543;
+    return Number(m[1]) + ' ' + ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][Number(m[2]) - 1] + ' ' + y;
+  }
   function esc(s){ return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function $(id){ return document.getElementById(id); }
   var _toastT;
@@ -635,7 +642,7 @@
     if(UI.form) return renderFormPage();
     var regCount = liveRegs().length;
     var students = []; liveRegs().forEach(function(r){ r.members.forEach(function(m){ if(students.indexOf(m) < 0) students.push(m); }); });
-    var phaseMsg = D.phase.canAdd ? 'เปิดรับสมัคร' + (D.info.closeDate ? ' ถึง ' + D.info.closeDate : '') : (D.phase.canChange ? 'ปิดรับสมัครแล้ว เปลี่ยนตัวได้ถึงเช้าวันแข่ง' : 'ปิดรับสมัครแล้ว');
+    var phaseMsg = D.phase.canAdd ? (D.info.closeDate ? 'สมัครได้ตั้งแต่วันนี้ ถึง ' + thDate(D.info.closeDate) : 'เปิดรับสมัคร') : (D.phase.canChange ? 'ปิดรับสมัครแล้ว เปลี่ยนตัวได้ถึงเช้าวันแข่ง' : 'ปิดรับสมัครแล้ว');
     $('app').innerHTML =
       '<header class="topbar">' +
         '<div class="row"><div class="logo">' + FLASK + '</div><div><div class="muted small">' + esc(D.info.name) + '</div><h1 style="font-size:24px">ระบบสมัครแข่งขัน</h1></div></div>' +
@@ -645,7 +652,7 @@
         '<section class="card hero">' +
           '<svg class="mascot" aria-hidden="true" width="92" height="74" viewBox="0 0 92 74"><path d="M34 6h24M38 6v18L18 58a8 8 0 0 0 7 12h42a8 8 0 0 0 7-12L54 24V6" fill="#9FDDCB" stroke="#0F1E3A" stroke-width="3" stroke-linejoin="round"/><circle cx="38" cy="50" r="3.2" fill="#0F1E3A"/><circle cx="54" cy="50" r="3.2" fill="#0F1E3A"/><path d="M42 57q4 3 8 0" fill="none" stroke="#0F1E3A" stroke-width="2.4" stroke-linecap="round"/></svg>' +
           '<div class="stack" style="gap:6px"><div class="muted">สมัครแล้ว</div><div class="big">' + regCount + '<span class="small muted" style="font-family:Mali"> / ' + D.events.length + ' รายการ</span></div>' +
-            '<div class="row"><span class="chip b" style="background:var(--amber)">' + esc(phaseMsg) + '</span>' + (D.info.eventDate ? '<span class="chip b" style="background:var(--indigo)">วันแข่ง ' + esc(D.info.eventDate) + '</span>' : '') + '</div></div>' +
+            '<div class="row"><span class="chip b" style="background:var(--amber)">' + esc(phaseMsg) + '</span>' + (D.info.eventDate ? '<span class="chip b" style="background:var(--indigo)">วันแข่ง ' + esc(thDate(D.info.eventDate)) + '</span>' : '') + '</div></div>' +
           '<div class="grid2" style="flex:0 1 440px">' +
             '<div class="tile"><div class="muted small">นักเรียนที่ลงแข่ง</div><div class="display" style="font-size:28px">' + students.length + ' <span class="small muted">รูป</span></div></div>' +
             '<div class="tile"><div class="muted small">ครูที่ปรึกษา</div><div class="display" style="font-size:28px">' + D.teachers.length + ' <span class="small muted">ท่าน</span></div></div>' +
