@@ -656,7 +656,7 @@
     <div class="legend"><span><i class="sP"></i>ประถม</span><span><i class="sL"></i>ม.ต้น</span><span><i class="sU"></i>ม.ปลาย</span><span><i class="sS"></i>มัธยม (รวม)</span></div>
     <div class="row between">
       <div class="seg" role="tablist" aria-label="มุมมองกราฟ" id="chTabs"></div>
-      <span class="small muted" id="chHint">แตะแถวเพื่อดูรายละเอียด</span>
+      <div class="row" style="gap:10px;align-items:center"><span class="seg" role="group" aria-label="นับเป็น" id="byT"></span><span class="small muted" id="chHint">แตะแถวเพื่อดูรายละเอียด</span></div>
     </div>
     <div class="bars" id="chart"><div class="muted"><span class="spin"></span> กำลังโหลด</div></div>
     <details class="full" id="fullD">
@@ -849,6 +849,11 @@
     api('regStats').then(function(d){ b.disabled = false; CH.anim = true; drawStats(d); MX.d = d; if($('fullD').open) drawMatrix(); }).catch(function(e){ b.disabled = false; $('chart').innerHTML = '<div class="alert">' + esc(e.message) + '</div>'; });
   }
   var CH = { view: 'sc', open: null, d: null, anim: true };
+  var MX = { lv: 'all', d: null, by: 'st' };
+  try { if(localStorage.getItem('mxBy') === 'team') MX.by = 'team'; } catch(e){}
+  function byBtns(){ return [['st','นับรายคน'],['team','นับทีม']].map(function(b){ return '<button class="' + (MX.by === b[0] ? 'on' : '') + '" aria-pressed="' + (MX.by === b[0]) + '" data-by="' + b[0] + '">' + b[1] + '</button>'; }).join(''); }
+  function setBy(v){ MX.by = v; try { localStorage.setItem('mxBy', v); } catch(e){} CH.anim = true; drawStats(); if($('fullD').open) drawMatrix(); }
+  function wireBy(){ Array.prototype.forEach.call(document.querySelectorAll('[data-by]'), function(b){ b.onclick = function(){ setBy(b.dataset.by); }; }); }
   var L3 = [['P','ประถม'],['L','ม.ต้น'],['U','ม.ปลาย'],['S','มัธยม (รวม)']];
   function bar(key, name, parts, tot, max, tip, cls){
     var seg = parts.map(function(p){ var w = p.v / max * 100; return p.v ? '<span class="s' + p.k + '" data-w="' + w + '" style="width:' + (CH.anim ? 0 : w) + '%">' + p.v + '</span>' : ''; }).join('');
@@ -875,51 +880,55 @@
     var S = d.sum || { students: sum('total'), secondary: sum('L') + sum('U'), seats: 0, teachers: 0, teacherRegs: 0, teachersMulti: 0 };
     var cd = countdown();
     $('stats').innerHTML = tile('โรงเรียนที่สมัครแล้ว', joined + '<span class="small muted"> / ' + rs.length + '</span>') +
-      tile('นักเรียนทั้งหมด', S.students + ' <span class="small muted">รูป</span>', '', S.seats ? 'ลงแข่งรวม ' + S.seats + ' ที่นั่ง (1 รูปลงได้หลายรายการ)' : '') +
-      tile('ครูที่ปรึกษา', S.teachers + ' <span class="small muted">คน</span>', '', S.teachers ? 'คุมรวม ' + S.teacherRegs + ' ใบสมัคร' + (S.teachersMulti ? ' · คุมหลายรายการ ' + S.teachersMulti + ' คน' : '') : '') +
+      tile('นักเรียนทั้งหมด', S.students + ' <span class="small muted">รูป</span>') +
+      tile('ครูที่ปรึกษา', S.teachers + ' <span class="small muted">คน</span>') +
       (cd ? tile(cd[0], cd[1]) : tile('ใบสมัคร', sum('teams'))) +
       tile('นักเรียนประถม', sum('P') + ' <span class="small muted">รูป</span>', 'sP') + tile('นักเรียน ม.ต้น', sum('L') + ' <span class="small muted">รูป</span>', 'sL') + tile('นักเรียน ม.ปลาย', sum('U') + ' <span class="small muted">รูป</span>', 'sU') +
-      tile('มัธยมรวม', S.secondary + ' <span class="small muted">รูป</span>', 'sS', 'ม.ต้น + ม.ปลาย (นับ RoV ด้วย)');
+      tile('มัธยมรวม', S.secondary + ' <span class="small muted">รูป</span>', 'sS');
     $('dashSub').textContent = sum('teams') + ' ใบสมัคร จาก ' + joined + ' โรงเรียน · อัปเดต ' + d.at + ' น.';
     $('chTabs').innerHTML = [['sc','แต่ละโรงเรียน'],['ev','แต่ละกิจกรรม']].map(function(t){ return '<button role="tab" aria-selected="' + (CH.view === t[0]) + '" class="' + (CH.view === t[0] ? 'on' : '') + '" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('[data-v]'), function(b){ b.onclick = function(){ CH.view = b.dataset.v; CH.open = null; CH.anim = true; drawStats(); }; });
+    $('byT').innerHTML = byBtns(); wireBy();
+    var byT = MX.by === 'team', U = byT ? 'รายการ' : 'รูป';
+    var stOf = function(r, id){ return (r.st && r.st[id]) || 0; };
     var lvOf = {}, evById = {}; d.events.forEach(function(e){ lvOf[e.id] = e.level; evById[e.id] = e; });
     var html = '';
     if(CH.view === 'sc'){
-      var sc = rs.map(function(r){ var n = { P: 0, L: 0, U: 0, S: 0 }; Object.keys(r.ev).forEach(function(id){ if(lvOf[id]) n[lvOf[id]]++; }); return { r: r, n: n, t: n.P + n.L + n.U + n.S }; })
+      var sc = rs.map(function(r){ var n = { P: 0, L: 0, U: 0, S: 0 }, m = { P: 0, L: 0, U: 0, S: 0 }; Object.keys(r.ev).forEach(function(id){ if(lvOf[id]){ n[lvOf[id]]++; m[lvOf[id]] += stOf(r, id); } }); var v = byT ? n : m; return { r: r, n: n, m: m, v: v, t: v.P + v.L + v.U + v.S, ne: n.P + n.L + n.U + n.S, nm: m.P + m.L + m.U + m.S }; })
         .sort(function(a, b){ return b.t - a.t || a.r.code.localeCompare(b.r.code); });
       var maxS = Math.max.apply(null, sc.map(function(x){ return x.t; }).concat([1]));
-      html = '<div class="small muted">จำนวนรายการที่แต่ละโรงเรียนส่ง เรียงจากมากไปน้อย</div>' + sc.map(function(x){
+      html = '<div class="small muted">' + (byT ? 'จำนวนรายการที่แต่ละโรงเรียนส่ง' : 'จำนวนนักเรียนที่แต่ละโรงเรียนส่ง (นับทุกรายการที่ลง)') + ' เรียงจากมากไปน้อย</div>' + sc.map(function(x){
         var key = 'r' + x.r.code;
-        var tip = x.r.name + ' · ' + L3.map(function(l){ return l[1] + ' ' + x.n[l[0]]; }).join(' · ') + ' รายการ';
-        var row = bar(key, x.r.short, L3.map(function(l){ return { k: l[0], v: x.n[l[0]] }; }), x.t, maxS, tip, x.t ? '' : 'zero');
+        var tip = x.r.name + ' · ' + L3.map(function(l){ return l[1] + ' ' + x.v[l[0]]; }).join(' · ') + ' ' + U;
+        var row = bar(key, x.r.short, L3.map(function(l){ return { k: l[0], v: x.v[l[0]] }; }), x.t, maxS, tip, x.t ? '' : 'zero');
         if(CH.open !== key) return row;
-        var det = '<div class="dt"><div style="font-weight:700;margin-bottom:8px">' + esc(x.r.name) + '</div><div class="nums">' + L3.filter(function(l){ return l[0] !== 'S' || x.n.S; }).map(function(l){ return '<div class="tile"><div class="small muted"><i class="s' + l[0] + '" style="display:inline-block;width:10px;height:10px;border-radius:3px;border:2px solid var(--ink);margin-right:6px"></i>' + l[1] + '</div><div class="display">' + x.n[l[0]] + ' <span class="small muted">รายการ · ' + x.r[l[0]] + ' รูป</span></div></div>'; }).join('') + '</div>';
+        var det = '<div class="dt"><div style="font-weight:700;margin-bottom:8px">' + esc(x.r.name) + '</div><div class="nums">' + L3.filter(function(l){ return l[0] !== 'S' || x.n.S; }).map(function(l){ return '<div class="tile"><div class="small muted"><i class="s' + l[0] + '" style="display:inline-block;width:10px;height:10px;border-radius:3px;border:2px solid var(--ink);margin-right:6px"></i>' + l[1] + '</div><div class="display">' + x.n[l[0]] + ' <span class="small muted">รายการ · ' + x.m[l[0]] + ' รูป</span></div></div>'; }).join('') +
+          '<div class="tile" style="background:var(--white)"><div class="small muted">รวมทุกรายการ</div><div class="display">' + x.ne + ' <span class="small muted">รายการ · ' + x.nm + ' รูป</span></div></div></div>';
         det += L3.filter(function(l){ return l[0] !== 'S' || x.n.S; }).map(function(l){
           var list = d.events.filter(function(e){ return e.level === l[0] && x.r.ev[e.id]; });
           return '<div class="lvrow"><div class="lvh"><span class="chip b s' + l[0] + '">' + l[1] + '</span></div><div class="items">' + (list.length ? list.map(function(e){ return '<span class="it">' + esc(e.g.replace(/^0/, '') + '. ' + e.name) + '</span>'; }).join('') : '<span class="muted small">ไม่ได้ส่ง</span>') + '</div></div>';
-        }).join('') + '<div class="small muted" style="margin-top:6px">รวม ' + x.t + ' รายการ · นักเรียน ' + x.r.total + ' รูป</div></div>';
+        }).join('') + '</div>';
         return row + det;
       }).join('');
     } else {
       var groups = [];
-      d.events.forEach(function(e){ var g = groups[groups.length - 1]; if(!g || g.g !== e.g) groups.push(g = { g: e.g, name: e.name, n: { P: 0, L: 0, U: 0, S: 0 }, ids: {} }); g.ids[e.level] = e.id; g.n[e.level] += rs.filter(function(r){ return r.ev[e.id]; }).length; });
+      d.events.forEach(function(e){ var g = groups[groups.length - 1]; if(!g || g.g !== e.g) groups.push(g = { g: e.g, name: e.name, n: { P: 0, L: 0, U: 0, S: 0 }, ids: {} }); g.ids[e.level] = e.id; g.n[e.level] += byT ? rs.filter(function(r){ return r.ev[e.id]; }).length : rs.reduce(function(a, r){ return a + stOf(r, e.id); }, 0); });
       var maxE = Math.max.apply(null, groups.map(function(g){ return g.n.P + g.n.L + g.n.U + g.n.S; }).concat([1]));
       var empty = d.events.filter(function(e){ return !rs.some(function(r){ return r.ev[e.id]; }); });
-      html = '<div class="small muted">จำนวนโรงเรียนที่ส่งแต่ละกิจกรรม รวมทุกระดับ</div>' +
+      html = '<div class="small muted">' + (byT ? 'จำนวนโรงเรียน (ทีม) ที่ส่งแต่ละกิจกรรม' : 'จำนวนนักเรียนที่ลงแต่ละกิจกรรม') + ' รวมทุกระดับ</div>' +
         (empty.length ? '<div class="dt" style="margin:6px 0"><div style="font-weight:700;margin-bottom:6px;color:var(--danger)">ยังไม่มีผู้สมัคร ' + empty.length + ' รายการ</div><div class="items">' +
           empty.map(function(e){ return '<span class="it"><i class="s' + e.level + '" style="display:inline-block;width:9px;height:9px;border-radius:3px;border:2px solid var(--ink);margin-right:5px"></i>' + esc(e.g.replace(/^0/, '') + '. ' + e.name + ' ' + (LVN[e.level] || '')) + '</span>'; }).join('') + '</div></div>' : '') +
         groups.map(function(g){
         var key = 'g' + g.g, tot = g.n.P + g.n.L + g.n.U + g.n.S;
-        var tip = g.name + ' · ' + L3.filter(function(l){ return g.ids[l[0]]; }).map(function(l){ return l[1] + ' ' + g.n[l[0]]; }).join(' · ') + ' โรงเรียน';
+        var tip = g.name + ' · ' + L3.filter(function(l){ return g.ids[l[0]]; }).map(function(l){ return l[1] + ' ' + g.n[l[0]]; }).join(' · ') + (byT ? ' โรงเรียน' : ' รูป');
         var row = bar(key, g.g.replace(/^0/, '') + '. ' + g.name, L3.map(function(l){ return { k: l[0], v: g.n[l[0]] }; }), tot, maxE, tip, tot ? '' : 'none zero');
         if(CH.open !== key) return row;
         var det = '<div class="dt">' + L3.filter(function(l){ return l[0] !== 'S' || g.ids.S; }).map(function(l){
           var id = g.ids[l[0]];
           if(!id) return '<div class="lvrow"><div class="lvh"><span class="chip b s' + l[0] + '">' + l[1] + '</span></div><div class="muted small">ไม่มีรายการระดับนี้</div></div>';
           var list = rs.filter(function(r){ return r.ev[id]; });
-          return '<div class="lvrow"><div class="lvh"><span class="chip b s' + l[0] + '">' + l[1] + '</span><span class="display" style="font-size:22px">' + list.length + ' <span class="small muted">โรงเรียน</span></span></div><div class="items">' +
-            (list.length ? list.map(function(r){ return '<span class="it" title="' + esc(r.name) + '">' + esc(r.short) + '</span>'; }).join('') : '<span class="small" style="color:var(--danger)">ยังไม่มีโรงเรียนส่ง</span>') + '</div></div>';
+          return '<div class="lvrow"><div class="lvh"><span class="chip b s' + l[0] + '">' + l[1] + '</span><span class="display" style="font-size:22px">' + list.length + ' <span class="small muted">โรงเรียน</span></span><span class="small muted">' + list.reduce(function(a, r){ return a + stOf(r, id); }, 0) + ' รูป</span></div><div class="items">' +
+            (list.length ? list.map(function(r){ return '<span class="it" title="' + esc(r.name) + '">' + esc(r.short) + (stOf(r, id) ? ' · ' + stOf(r, id) : '') + '</span>'; }).join('') : '<span class="small" style="color:var(--danger)">ยังไม่มีโรงเรียนส่ง</span>') + '</div></div>';
         }).join('') + '</div>';
         return row + det;
       }).join('');
@@ -937,15 +946,13 @@
     } else fit();
     Array.prototype.forEach.call(document.querySelectorAll('#chart [data-k]'), function(b){ b.onclick = function(){ CH.open = CH.open === b.dataset.k ? null : b.dataset.k; drawStats(); var t = document.querySelector('#chart [data-k="' + b.dataset.k + '"]'); if(t) t.focus(); }; });
   }
-  var MX = { lv: 'all', d: null, by: 'st' };
-  try { if(localStorage.getItem('mxBy') === 'team') MX.by = 'team'; } catch(e){}
   var LVN = { P: 'ประถม', L: 'ม.ต้น', U: 'ม.ปลาย', S: 'มัธยม' }, LVS = { P: 'ป', L: 'ต', U: 'ล', S: 'ม' };
   function drawMatrix(d){
     if(d) MX.d = d; d = MX.d; if(!d) return;
     $('mxLv').innerHTML = [['all','ทุกระดับ'],['P','ประถม'],['L','ม.ต้น'],['U','ม.ปลาย'],['S','มัธยม (รวม)']].map(function(l){ return '<button class="btn btn-sm' + (MX.lv === l[0] ? ' btn-accent' : '') + '" data-mx="' + l[0] + '">' + l[1] + '</button>'; }).join('') +
-      '<span class="seg" role="group" aria-label="นับในช่อง" style="margin-left:auto">' + [['st','นับรายคน'],['team','นับทีม']].map(function(b){ return '<button class="' + (MX.by === b[0] ? 'on' : '') + '" aria-pressed="' + (MX.by === b[0]) + '" data-by="' + b[0] + '">' + b[1] + '</button>'; }).join('') + '</span>';
+      '<span class="seg" role="group" aria-label="นับในช่อง" style="margin-left:auto">' + byBtns() + '</span>';
     Array.prototype.forEach.call(document.querySelectorAll('[data-mx]'), function(b){ b.onclick = function(){ MX.lv = b.dataset.mx; drawMatrix(); }; });
-    Array.prototype.forEach.call(document.querySelectorAll('[data-by]'), function(b){ b.onclick = function(){ MX.by = b.dataset.by; try { localStorage.setItem('mxBy', MX.by); } catch(e){} drawMatrix(); }; });
+    wireBy();
     var byT = MX.by === 'team', unit = byT ? 'ทีม' : 'รูป';
     var val = function(r, id){ return byT ? (r.ev[id] || 0) : ((r.st && r.st[id]) || 0); };
     var evs = d.events.filter(function(e){ return MX.lv === 'all' || e.level === MX.lv; });
