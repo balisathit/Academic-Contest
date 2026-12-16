@@ -626,6 +626,8 @@
   table.mx .tot{font-family:'Mitr',sans-serif;font-size:15px;min-width:54px;padding:0 8px;background:var(--cyan-soft)}
   table.mx tfoot td{position:sticky;bottom:0;background:var(--bg);font-family:'Mitr',sans-serif;font-weight:600;height:32px;z-index:1}
   table.mx tfoot .sch{z-index:3;background:var(--bg)}
+  table.mx tfoot tr:first-child td{bottom:32px}
+  #mxLv{align-items:center}
   table.mx tfoot td.none{color:var(--danger)}
   table.mx tr.zero .sch{color:var(--muted)}
   table.mx tbody tr:hover td{background:var(--row-sel)}
@@ -662,6 +664,7 @@
       <div class="stack" style="margin-top:12px">
         <div class="row" role="group" aria-label="เลือกระดับ" id="mxLv"></div>
         <div class="mx-wrap" id="mx"></div>
+        <div class="small muted" id="mxNote"></div>
       </div>
     </details>
   </section>
@@ -831,7 +834,9 @@
   function drawAdmin(){ $('admin').innerHTML = ADMIN.map(function(a){ return '<a href="' + esc(a.url) + '" target="_blank" rel="noopener"><span>' + esc(a.name) + '</span><span class="muted">↗</span></a>'; }).join(''); }
   drawAdmin();
 
+  var PI = null;
   api('publicInfo').then(function(i){
+    PI = i; if(CH.d) drawStats();
     $('title').textContent = i.name || 'เปิดบ้านวิชาการ มจร วิทยาเขตเชียงใหม่ ๒๕๖๙ ครั้งที่ ๓';
     var chips = [];
     chips.push('<span class="chip b ' + (i.open ? 'st-ok' : '') + '">' + (i.open ? (i.closeDate ? 'สมัครได้ตั้งแต่วันนี้ ถึง ' + esc(thDate(i.closeDate)) : 'เปิดรับสมัคร') : 'ปิดรับสมัคร') + '</span>');
@@ -850,14 +855,31 @@
     var open = CH.open === key;
     return '<button type="button" class="br ' + (cls || '') + '" data-k="' + esc(key) + '" aria-expanded="' + open + '" title="' + esc(tip) + '"><span class="nm">' + esc(name) + '</span><span class="tr" role="img" aria-label="' + esc(tip) + '">' + seg + '</span><span class="v">' + tot + '</span></button>';
   }
+  function countdown(){
+    if(!PI) return null;
+    if(!PI.open) return ['การรับสมัคร', 'ปิดแล้ว'];
+    var m = /^(\d+)\/(\d+)\/(\d+)$/.exec(PI.closeDate || ''); if(!m) return null;
+    var end = new Date(+m[3], +m[2] - 1, +m[1], 23, 59, 59), now = new Date();
+    if(now > end) return ['การรับสมัคร', 'ปิดแล้ว'];
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var days = Math.round((new Date(+m[3], +m[2] - 1, +m[1]) - today) / 864e5);
+    return ['ปิดรับสมัคร ' + thDate(PI.closeDate), days ? 'อีก ' + days + ' <span class="small muted">วัน</span>' : 'วันนี้ <span class="small muted">ถึง 24:00 น.</span>'];
+  }
   function drawStats(d){
     if(d) CH.d = d; d = CH.d;
     var rs = d.rooms;
     if(d.events && d.events.length) $('mxSum').textContent = 'ดูตารางเต็ม: รายการที่แต่ละโรงเรียนส่ง (' + d.events.length + ' รายการ)';
     var sum = function(k){ return rs.reduce(function(a, r){ return a + r[k]; }, 0); };
     var joined = rs.filter(function(r){ return r.teams; }).length;
-    var tile = function(t, n, cls){ return '<div class="tile"><div class="small muted">' + (cls ? '<i class="' + cls + '" style="display:inline-block;width:10px;height:10px;border-radius:3px;border:2px solid var(--ink);margin-right:6px"></i>' : '') + t + '</div><div class="display">' + n + '</div></div>'; };
-    $('stats').innerHTML = tile('โรงเรียนที่สมัครแล้ว', joined + '<span class="small muted"> / ' + rs.length + '</span>') + tile('นักเรียนประถม', sum('P') + ' <span class="small muted">รูป</span>', 'sP') + tile('นักเรียน ม.ต้น', sum('L') + ' <span class="small muted">รูป</span>', 'sL') + tile('นักเรียน ม.ปลาย', sum('U') + ' <span class="small muted">รูป</span>', 'sU');
+    var tile = function(t, n, cls, sb){ return '<div class="tile"><div class="small muted">' + (cls ? '<i class="' + cls + '" style="display:inline-block;width:10px;height:10px;border-radius:3px;border:2px solid var(--ink);margin-right:6px"></i>' : '') + t + '</div><div class="display">' + n + '</div>' + (sb ? '<div class="small muted" style="margin-top:2px;line-height:1.35">' + sb + '</div>' : '') + '</div>'; };
+    var S = d.sum || { students: sum('total'), secondary: sum('L') + sum('U'), seats: 0, teachers: 0, teacherRegs: 0, teachersMulti: 0 };
+    var cd = countdown();
+    $('stats').innerHTML = tile('โรงเรียนที่สมัครแล้ว', joined + '<span class="small muted"> / ' + rs.length + '</span>') +
+      tile('นักเรียนทั้งหมด', S.students + ' <span class="small muted">รูป</span>', '', S.seats ? 'ลงแข่งรวม ' + S.seats + ' ที่นั่ง (1 รูปลงได้หลายรายการ)' : '') +
+      tile('ครูที่ปรึกษา', S.teachers + ' <span class="small muted">คน</span>', '', S.teachers ? 'คุมรวม ' + S.teacherRegs + ' ใบสมัคร' + (S.teachersMulti ? ' · คุมหลายรายการ ' + S.teachersMulti + ' คน' : '') : '') +
+      (cd ? tile(cd[0], cd[1]) : tile('ใบสมัคร', sum('teams'))) +
+      tile('นักเรียนประถม', sum('P') + ' <span class="small muted">รูป</span>', 'sP') + tile('นักเรียน ม.ต้น', sum('L') + ' <span class="small muted">รูป</span>', 'sL') + tile('นักเรียน ม.ปลาย', sum('U') + ' <span class="small muted">รูป</span>', 'sU') +
+      tile('มัธยมรวม', S.secondary + ' <span class="small muted">รูป</span>', 'sS', 'ม.ต้น + ม.ปลาย (นับ RoV ด้วย)');
     $('dashSub').textContent = sum('teams') + ' ใบสมัคร จาก ' + joined + ' โรงเรียน · อัปเดต ' + d.at + ' น.';
     $('chTabs').innerHTML = [['sc','แต่ละโรงเรียน'],['ev','แต่ละกิจกรรม']].map(function(t){ return '<button role="tab" aria-selected="' + (CH.view === t[0]) + '" class="' + (CH.view === t[0] ? 'on' : '') + '" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('');
     Array.prototype.forEach.call(document.querySelectorAll('[data-v]'), function(b){ b.onclick = function(){ CH.view = b.dataset.v; CH.open = null; CH.anim = true; drawStats(); }; });
@@ -883,7 +905,11 @@
       var groups = [];
       d.events.forEach(function(e){ var g = groups[groups.length - 1]; if(!g || g.g !== e.g) groups.push(g = { g: e.g, name: e.name, n: { P: 0, L: 0, U: 0, S: 0 }, ids: {} }); g.ids[e.level] = e.id; g.n[e.level] += rs.filter(function(r){ return r.ev[e.id]; }).length; });
       var maxE = Math.max.apply(null, groups.map(function(g){ return g.n.P + g.n.L + g.n.U + g.n.S; }).concat([1]));
-      html = '<div class="small muted">จำนวนโรงเรียนที่ส่งแต่ละกิจกรรม รวมทุกระดับ</div>' + groups.map(function(g){
+      var empty = d.events.filter(function(e){ return !rs.some(function(r){ return r.ev[e.id]; }); });
+      html = '<div class="small muted">จำนวนโรงเรียนที่ส่งแต่ละกิจกรรม รวมทุกระดับ</div>' +
+        (empty.length ? '<div class="dt" style="margin:6px 0"><div style="font-weight:700;margin-bottom:6px;color:var(--danger)">ยังไม่มีผู้สมัคร ' + empty.length + ' รายการ</div><div class="items">' +
+          empty.map(function(e){ return '<span class="it"><i class="s' + e.level + '" style="display:inline-block;width:9px;height:9px;border-radius:3px;border:2px solid var(--ink);margin-right:5px"></i>' + esc(e.g.replace(/^0/, '') + '. ' + e.name + ' ' + (LVN[e.level] || '')) + '</span>'; }).join('') + '</div></div>' : '') +
+        groups.map(function(g){
         var key = 'g' + g.g, tot = g.n.P + g.n.L + g.n.U + g.n.S;
         var tip = g.name + ' · ' + L3.filter(function(l){ return g.ids[l[0]]; }).map(function(l){ return l[1] + ' ' + g.n[l[0]]; }).join(' · ') + ' โรงเรียน';
         var row = bar(key, g.g.replace(/^0/, '') + '. ' + g.name, L3.map(function(l){ return { k: l[0], v: g.n[l[0]] }; }), tot, maxE, tip, tot ? '' : 'none zero');
@@ -911,32 +937,43 @@
     } else fit();
     Array.prototype.forEach.call(document.querySelectorAll('#chart [data-k]'), function(b){ b.onclick = function(){ CH.open = CH.open === b.dataset.k ? null : b.dataset.k; drawStats(); var t = document.querySelector('#chart [data-k="' + b.dataset.k + '"]'); if(t) t.focus(); }; });
   }
-  var MX = { lv: 'all', d: null };
-  var LVN = { P: 'ประถม', L: 'ม.ต้น', U: 'ม.ปลาย' }, LVS = { P: 'ป', L: 'ต', U: 'ล' };
+  var MX = { lv: 'all', d: null, by: 'st' };
+  try { if(localStorage.getItem('mxBy') === 'team') MX.by = 'team'; } catch(e){}
+  var LVN = { P: 'ประถม', L: 'ม.ต้น', U: 'ม.ปลาย', S: 'มัธยม' }, LVS = { P: 'ป', L: 'ต', U: 'ล', S: 'ม' };
   function drawMatrix(d){
     if(d) MX.d = d; d = MX.d; if(!d) return;
-    $('mxLv').innerHTML = [['all','ทุกระดับ'],['P','ประถม'],['L','ม.ต้น'],['U','ม.ปลาย'],['S','มัธยม (รวม)']].map(function(l){ return '<button class="btn btn-sm' + (MX.lv === l[0] ? ' btn-accent' : '') + '" data-mx="' + l[0] + '">' + l[1] + '</button>'; }).join('');
+    $('mxLv').innerHTML = [['all','ทุกระดับ'],['P','ประถม'],['L','ม.ต้น'],['U','ม.ปลาย'],['S','มัธยม (รวม)']].map(function(l){ return '<button class="btn btn-sm' + (MX.lv === l[0] ? ' btn-accent' : '') + '" data-mx="' + l[0] + '">' + l[1] + '</button>'; }).join('') +
+      '<span class="seg" role="group" aria-label="นับในช่อง" style="margin-left:auto">' + [['st','นับรายคน'],['team','นับทีม']].map(function(b){ return '<button class="' + (MX.by === b[0] ? 'on' : '') + '" aria-pressed="' + (MX.by === b[0]) + '" data-by="' + b[0] + '">' + b[1] + '</button>'; }).join('') + '</span>';
     Array.prototype.forEach.call(document.querySelectorAll('[data-mx]'), function(b){ b.onclick = function(){ MX.lv = b.dataset.mx; drawMatrix(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-by]'), function(b){ b.onclick = function(){ MX.by = b.dataset.by; try { localStorage.setItem('mxBy', MX.by); } catch(e){} drawMatrix(); }; });
+    var byT = MX.by === 'team', unit = byT ? 'ทีม' : 'รูป';
+    var val = function(r, id){ return byT ? (r.ev[id] || 0) : ((r.st && r.st[id]) || 0); };
     var evs = d.events.filter(function(e){ return MX.lv === 'all' || e.level === MX.lv; });
     var groups = [];
     evs.forEach(function(e){ var g = groups[groups.length - 1]; if(!g || g.g !== e.g) groups.push(g = { g: e.g, act: e.act, name: e.name, evs: [] }); g.evs.push(e); });
     var first = {}; groups.forEach(function(g){ first[g.evs[0].id] = 1; });
     var rooms = d.rooms.slice().sort(function(a, b){ return a.code.localeCompare(b.code); });
-    var cnt = function(r){ return evs.reduce(function(a, e){ return a + (r.ev[e.id] || 0); }, 0); };
+    var cnt = function(r){ return evs.reduce(function(a, e){ return a + (r.ev[e.id] ? 1 : 0); }, 0); };
+    var seat = function(r){ return evs.reduce(function(a, e){ return a + ((r.st && r.st[e.id]) || 0); }, 0); };
     var h = '<table class="mx"><thead><tr><th class="sch" rowspan="' + (MX.lv === 'all' ? 2 : 1) + '">โรงเรียน</th>' +
       groups.map(function(g){ return '<th class="gn gs" colspan="' + g.evs.length + '" title="' + esc(g.name) + '"><span><b>' + esc(g.g.replace(/^0/, '')) + '</b> ' + esc(g.name) + '</span></th>'; }).join('') +
-      '<th class="tot" rowspan="' + (MX.lv === 'all' ? 2 : 1) + '">รวม<br>รายการ</th></tr>';
+      '<th class="tot" rowspan="' + (MX.lv === 'all' ? 2 : 1) + '">รวม<br>รายการ</th><th class="tot" rowspan="' + (MX.lv === 'all' ? 2 : 1) + '">รวม<br>นักเรียน</th></tr>';
     if(MX.lv === 'all') h += '<tr class="lv">' + evs.map(function(e){ return '<th class="s' + e.level + (first[e.id] ? ' gs' : '') + '" title="' + LVN[e.level] + '">' + LVS[e.level] + '</th>'; }).join('') + '</tr>';
     h += '</thead><tbody>' + rooms.map(function(r){
       var t = cnt(r);
       return '<tr class="' + (t ? '' : 'zero') + '"><td class="sch" title="' + esc(r.name) + '">' + esc(r.short) + '</td>' + evs.map(function(e){
-        var v = r.ev[e.id] || 0;
-        return '<td class="c' + (v ? '' : ' z') + (first[e.id] ? ' gs' : '') + '" title="' + esc(r.name + ' · ' + e.name + ' ' + LVN[e.level]) + (v ? ' · ส่ง ' + v + ' ทีม' : ' · ไม่ได้ส่ง') + '">' + (v ? '<i class="s' + e.level + '">' + v + '</i>' : '·') + '</td>';
-      }).join('') + '<td class="tot">' + t + '</td></tr>';
+        var v = val(r, e.id), tm = r.ev[e.id] || 0, sn = (r.st && r.st[e.id]) || 0;
+        return '<td class="c' + (v ? '' : ' z') + (first[e.id] ? ' gs' : '') + '" title="' + esc(r.name + ' · ' + e.name + ' ' + LVN[e.level]) + (tm ? ' · ส่ง ' + tm + ' ทีม ' + sn + ' รูป' : ' · ไม่ได้ส่ง') + '">' + (v ? '<i class="s' + e.level + '">' + v + '</i>' : '·') + '</td>';
+      }).join('') + '<td class="tot">' + t + '</td><td class="tot" title="ที่นั่งลงแข่ง · นับไม่ซ้ำคน ' + (MX.lv === 'all' ? r.total : '–') + ' รูป">' + seat(r) + '</td></tr>';
     }).join('') + '</tbody><tfoot><tr><td class="sch">จำนวนโรงเรียนที่ส่ง</td>' + evs.map(function(e){
       var n = rooms.filter(function(r){ return r.ev[e.id]; }).length;
       return '<td class="' + (n ? '' : 'none') + (first[e.id] ? ' gs' : '') + '" title="' + esc(e.name + ' ' + LVN[e.level]) + ' · ' + n + ' โรงเรียน">' + n + '</td>';
-    }).join('') + '<td class="tot">' + rooms.reduce(function(a, r){ return a + cnt(r); }, 0) + '</td></tr></tfoot></table>';
+    }).join('') + '<td class="tot">' + rooms.reduce(function(a, r){ return a + cnt(r); }, 0) + '</td><td class="tot"></td></tr>' +
+    '<tr><td class="sch">จำนวน' + (byT ? 'ทีม' : 'นักเรียน') + '</td>' + evs.map(function(e){
+      var n = rooms.reduce(function(a, r){ return a + val(r, e.id); }, 0);
+      return '<td class="' + (n ? '' : 'none') + (first[e.id] ? ' gs' : '') + '" title="' + esc(e.name + ' ' + LVN[e.level]) + ' · ' + n + ' ' + unit + '">' + n + '</td>';
+    }).join('') + '<td class="tot"></td><td class="tot">' + rooms.reduce(function(a, r){ return a + seat(r); }, 0) + '</td></tr></tfoot></table>';
+    $('mxNote').textContent = 'ตัวเลขในช่อง = จำนวน' + unit + ' · รวมนักเรียน = ที่นั่งลงแข่ง (1 รูปลงหลายรายการนับทุกรายการ)';
     $('mx').innerHTML = h;
     var th = $('mx').querySelector('thead tr th.gn');
     if(th) $('mx').style.setProperty('--h1', th.offsetHeight + 'px');
