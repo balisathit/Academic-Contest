@@ -75,6 +75,8 @@
   .pt td:first-child,.pt th:first-child{white-space:nowrap;position:sticky;left:0;background:var(--white,#fff);z-index:1}
   .pt .pt-lock td:first-child{background:#F1F7F4}
   .pt .pt-sum{font-weight:700;min-width:64px}
+  /* รอบ 9: มือถือ · ให้ทั้งตารางพอดีจอ (คอลัมน์ รวม ไม่หลุดขอบขวา) */
+  @media (max-width:520px){.pt th,.pt td{padding:6px 4px}.pt td:first-child,.pt th:first-child{white-space:normal;max-width:96px}.pt td:first-child .small{word-break:break-word}.pt input.pt-in{width:58px}.pt .pt-sum{min-width:48px;font-size:14px}}
   .alert.bad{background:#FBD9D5;border-color:#B3261E}
   .list-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 22px;border-top:2px dashed var(--track)}
   .list-row.sel{background:var(--row-sel)}
@@ -368,7 +370,8 @@
   }
   function certModal(r){
     modal('<h3 style="font-size:20px;margin-bottom:6px">เกียรติบัตรพร้อมแล้ว</h3><p class="muted" style="margin-top:0">' + r.count + ' ใบ · ' + esc(r.name) + '</p>' +
-      '<div class="row"><a class="btn btn-primary" href="' + esc(r.url) + '" target="_blank" rel="noopener">ดาวน์โหลด PDF</a><a class="btn" href="' + esc(r.view) + '" target="_blank" rel="noopener">เปิดดู</a><button class="btn" onclick="closeModal()">ปิด</button></div>');
+      '<div class="row">' + (r.b64 ? '<button class="btn btn-primary" id="certDl">ดาวน์โหลด PDF</button>' : '<a class="btn btn-primary" href="' + esc(r.url) + '" target="_blank" rel="noopener">ดาวน์โหลด PDF</a>') + '<a class="btn" href="' + esc(r.view) + '" target="_blank" rel="noopener">เปิดดู</a><button class="btn" onclick="closeModal()">ปิด</button></div>');
+    if(r.b64 && $('certDl')) $('certDl').onclick = function(){ downloadB64(r.name, r.b64, 'application/pdf'); };
   }
   function certBusy(btn){ btn.disabled = true; btn.innerHTML = '<span class="spin" aria-hidden="true"></span> กำลังสร้างเกียรติบัตร อาจใช้เวลา 1–2 นาที'; }
   function printHtml(html){
@@ -422,7 +425,7 @@
   var FLASK = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F1E3A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/></svg>';
   /* ---------- ตารางกรอกคะแนนจากกระดาษ (ใช้ทั้งหน้ากรรมการ และศูนย์ควบคุมกรอกแทน) ---------- */
   /* รายการนับข้อถูก: คะแนนเต็ม และยอดรวมจากข้อมูลแบบเก่า (items/correct) */
-  function fullOf(ev){ return ev.full || ev.items * (ev.quickMath ? 2 : (ev.ptsPerItem || 1)); }
+  function fullOf(ev){ return ev.full || ev.items * (ev.per || (ev.quickMath ? 2 : (ev.ptsPerItem || 1))); }
   function sumOf(ev, d){
     d = d || {};
     if(d.sum !== undefined) return d.sum;

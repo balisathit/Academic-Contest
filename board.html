@@ -74,6 +74,8 @@
   .pt td:first-child,.pt th:first-child{white-space:nowrap;position:sticky;left:0;background:var(--white,#fff);z-index:1}
   .pt .pt-lock td:first-child{background:#F1F7F4}
   .pt .pt-sum{font-weight:700;min-width:64px}
+  /* รอบ 9: มือถือ · ให้ทั้งตารางพอดีจอ (คอลัมน์ รวม ไม่หลุดขอบขวา) */
+  @media (max-width:520px){.pt th,.pt td{padding:6px 4px}.pt td:first-child,.pt th:first-child{white-space:normal;max-width:96px}.pt td:first-child .small{word-break:break-word}.pt input.pt-in{width:58px}.pt .pt-sum{min-width:48px;font-size:14px}}
   .alert.bad{background:#FBD9D5;border-color:#B3261E}
   .list-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 22px;border-top:2px dashed var(--track)}
   .list-row.sel{background:var(--row-sel)}
@@ -367,7 +369,8 @@
   }
   function certModal(r){
     modal('<h3 style="font-size:20px;margin-bottom:6px">เกียรติบัตรพร้อมแล้ว</h3><p class="muted" style="margin-top:0">' + r.count + ' ใบ · ' + esc(r.name) + '</p>' +
-      '<div class="row"><a class="btn btn-primary" href="' + esc(r.url) + '" target="_blank" rel="noopener">ดาวน์โหลด PDF</a><a class="btn" href="' + esc(r.view) + '" target="_blank" rel="noopener">เปิดดู</a><button class="btn" onclick="closeModal()">ปิด</button></div>');
+      '<div class="row">' + (r.b64 ? '<button class="btn btn-primary" id="certDl">ดาวน์โหลด PDF</button>' : '<a class="btn btn-primary" href="' + esc(r.url) + '" target="_blank" rel="noopener">ดาวน์โหลด PDF</a>') + '<a class="btn" href="' + esc(r.view) + '" target="_blank" rel="noopener">เปิดดู</a><button class="btn" onclick="closeModal()">ปิด</button></div>');
+    if(r.b64 && $('certDl')) $('certDl').onclick = function(){ downloadB64(r.name, r.b64, 'application/pdf'); };
   }
   function certBusy(btn){ btn.disabled = true; btn.innerHTML = '<span class="spin" aria-hidden="true"></span> กำลังสร้างเกียรติบัตร อาจใช้เวลา 1–2 นาที'; }
   function printHtml(html){
@@ -421,7 +424,7 @@
   var FLASK = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F1E3A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/></svg>';
   /* ---------- ตารางกรอกคะแนนจากกระดาษ (ใช้ทั้งหน้ากรรมการ และศูนย์ควบคุมกรอกแทน) ---------- */
   /* รายการนับข้อถูก: คะแนนเต็ม และยอดรวมจากข้อมูลแบบเก่า (items/correct) */
-  function fullOf(ev){ return ev.full || ev.items * (ev.quickMath ? 2 : (ev.ptsPerItem || 1)); }
+  function fullOf(ev){ return ev.full || ev.items * (ev.per || (ev.quickMath ? 2 : (ev.ptsPerItem || 1))); }
   function sumOf(ev, d){
     d = d || {};
     if(d.sum !== undefined) return d.sum;
@@ -545,14 +548,14 @@
 <style>
   html,body{height:100%;overflow:hidden}
   body{font-size:1.2vw}
-  .tv{height:100vh;display:grid;grid-template-columns:1fr 26vw;grid-template-rows:auto 1fr;gap:1.6vw;padding:1.8vw 2.2vw}
+  .tv{height:100vh;display:grid;grid-template-columns:minmax(0,1fr) 26vw;grid-template-rows:auto 1fr;gap:1.6vw;padding:1.8vw 2.2vw}
   .tv header{grid-column:1 / -1;display:flex;align-items:center;justify-content:space-between}
   .tv h1{font-size:2.6vw}
   .clock{font-family:'Mitr';font-size:2.2vw;padding:.4vw 1.4vw;border:.2vw solid var(--ink);border-radius:999px;background:var(--white);box-shadow:0 .3vw 0 var(--ink)}
   .stage{background:var(--white);border:.22vw solid var(--ink);border-radius:2vw;box-shadow:0 .4vw 0 var(--ink);padding:1.6vw 2vw;display:flex;flex-direction:column;min-height:0}
   .ev-name{font-size:3vw}
-  .podium{flex:1;display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:1.4vw;align-items:end;margin-top:1.2vw;min-height:0}
-  .col{display:flex;flex-direction:column;align-items:stretch;gap:.8vw;text-align:center}
+  .podium{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,1fr);gap:1.4vw;align-items:end;margin-top:1.2vw;min-height:0}
+  .col{display:flex;flex-direction:column;align-items:stretch;gap:.8vw;text-align:center;min-width:0}
   .col .who{font-weight:700;font-size:1.7vw;line-height:1.3}
   .col .room{color:var(--muted);font-size:1.3vw}
   .col .val{font-family:'Mitr';font-size:1.6vw}
@@ -572,6 +575,20 @@
   .live li{margin:.3vw 0}
   .prog{height:.6vw;border-radius:999px;background:var(--track);overflow:hidden;margin-top:auto}
   .prog i{display:block;height:100%;background:var(--cyan);width:0;transition:width linear}
+  /* รอบ 9: ชื่อคนละบรรทัด ไม่ตัดกลางชื่อ · ยาวเกินช่องย่อตัวอักษรเฉพาะบรรทัดนั้น */
+  .fit{display:block;white-space:nowrap;overflow:hidden}
+  .col .who .nm{line-height:1.35}
+  .nm .w{display:inline-block;white-space:nowrap}
+  .col .room{white-space:nowrap}
+  .col .room.big{font-weight:700;font-size:1.7vw;color:var(--ink)}
+  .col .mem{color:var(--muted);font-size:1.05vw;line-height:1.4}
+  #sum{position:relative}
+  #sum .sv{transition:opacity .5s}
+  #sum .sv.hide{opacity:0}
+  .sdots{display:flex;gap:.4vw;justify-content:center;margin-top:.5vw}
+  .sdots i{width:.6vw;height:.6vw;border-radius:50%;background:var(--track)}
+  .sdots i.on{background:var(--ink)}
+  .tbl td.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:14vw}
 </style>
 </head>
 <body>
@@ -619,22 +636,66 @@
     var byRank = function(n){ return p.top.filter(function(r){ return r.rank === n; }); };
     var col = function(n){
       var rs = byRank(n);
-      return '<div class="col p' + n + '">' + rs.map(function(r){ return '<div><div class="who">' + esc(r.who) + '</div><div class="room">' + esc(r.room) + '</div><div class="val">' + esc(val(p, r)) + (r.medal && ['ทอง','เงิน','ทองแดง'].indexOf(r.medal) >= 0 ? ' · ' + 'เหรียญ' + esc(r.medal) : '') + '</div></div>'; }).join('') + '<div class="blk">' + n + '</div></div>';
+      return '<div class="col p' + n + '">' + rs.map(function(r){ return '<div>' + whoHtml(r) + '<div class="val">' + esc(val(p, r)) + (r.medal && ['ทอง','เงิน','ทองแดง'].indexOf(r.medal) >= 0 ? ' · ' + 'เหรียญ' + esc(r.medal) : '') + '</div></div>'; }).join('') + '<div class="blk">' + n + '</div></div>';
     };
     $('stage').innerHTML = '<div class="muted" style="font-size:1.5vw">' + esc(p.levelName) + '</div><h2 class="ev-name">' + esc(p.name) + '</h2>' +
       '<div style="display:flex;gap:2vw;margin-top:.4vw;font-size:1.4vw"><span><span class="dot" style="background:var(--gold)"></span> ทอง ' + p.medals.g + '</span><span><span class="dot" style="background:var(--silver)"></span> เงิน ' + p.medals.s + '</span><span><span class="dot" style="background:var(--bronze)"></span> ทองแดง ' + p.medals.b + '</span></div>' +
       '<div class="podium">' + col(2) + col(1) + col(3) + '</div>';
+    fitAll($('stage'));
   }
 
+  function whoHtml(r){
+    var ms = r.ms || (r.who ? String(r.who).split(' และ ') : []), sh = r.short || r.room || '';
+    if(ms.length > 3) return '<div class="room big fit">' + esc(sh) + '</div><div class="mem">' + esc(ms.join(' · ')) + '</div>';
+    return '<div class="who">' + ms.map(function(m){ return '<span class="nm fit">' + String(m).split(' ').map(function(w){ return '<span class="w">' + esc(w) + '</span>'; }).join(' ') + '</span>'; }).join('') + '</div><div class="room fit">' + esc(sh) + '</div>';
+  }
+  /* ย่อเฉพาะบรรทัดที่ยาวเกินช่อง · ไม่เล็กกว่า 70% ของขนาดเดิม · ยังไม่พอค่อยขึ้นบรรทัดที่ช่องว่าง */
+  function fitAll(root){
+    Array.prototype.forEach.call((root || document).querySelectorAll('.fit'), function(el){
+      el.style.fontSize = '';
+      var base = parseFloat(getComputedStyle(el).fontSize), f = base;
+      el.style.whiteSpace = '';
+      while(el.scrollWidth > el.clientWidth + 1 && f > base * 0.7){ f -= base * 0.04; el.style.fontSize = f + 'px'; }
+      // ยังยาวเกินแม้ย่อแล้ว: ให้ขึ้นบรรทัดใหม่ที่ช่องว่าง (ระหว่างชื่อกับนามสกุล) แทนการตัด
+      if(el.scrollWidth > el.clientWidth + 1){ el.style.fontSize = (base * 0.8) + 'px'; el.style.whiteSpace = 'normal'; }
+    });
+  }
+  window.addEventListener('resize', function(){ fitAll(); });
+  var SIDE = 0, sideT = null, sideSec = 0;
   function side(){
-    var rooms = {};
-    B.published.forEach(function(p){ p.top.forEach(function(r){ var k = r.room || '-'; rooms[k] = rooms[k] || { r1:0, r2:0, r3:0 }; rooms[k]['r' + r.rank]++; }); });
+    var rooms = {}, meds = {};
+    B.published.forEach(function(p){
+      p.top.forEach(function(r){ var k = r.short || r.room || '-'; rooms[k] = rooms[k] || { r1:0, r2:0, r3:0 }; rooms[k]['r' + r.rank]++; });
+      p.top.concat(p.rest || []).forEach(function(r){ var m = { 'ทอง':'g', 'เงิน':'s', 'ทองแดง':'b' }[r.medal]; if(!m) return; var k = r.short || r.room || '-'; meds[k] = meds[k] || { g:0, s:0, b:0 }; meds[k][m]++; });
+    });
     var list = Object.keys(rooms).map(function(k){ return { name:k, r1:rooms[k].r1, r2:rooms[k].r2, r3:rooms[k].r3 }; })
       .sort(function(a, b){ return b.r1 - a.r1 || b.r2 - a.r2 || b.r3 - a.r3; }).slice(0, 10);
-    $('sum').innerHTML = '<h2>สรุปรางวัลที่ 1 · 2 · 3</h2>' + (list.length ? '<table class="tbl"><thead><tr><th>ห้องเรียน</th><th>ที่ 1</th><th>ที่ 2</th><th>ที่ 3</th></tr></thead><tbody>' +
-      list.map(function(x){ return '<tr><td>' + esc(x.name) + '</td><td><b>' + x.r1 + '</b></td><td>' + x.r2 + '</td><td>' + x.r3 + '</td></tr>'; }).join('') + '</tbody></table>' : '<div class="muted">ยังไม่มีผลที่ประกาศ</div>');
+    var mlist = Object.keys(meds).map(function(k){ return { name:k, g:meds[k].g, s:meds[k].s, b:meds[k].b }; })
+      .sort(function(a, b){ return b.g - a.g || b.s - a.s || b.b - a.b; }).slice(0, 10);
+    var empty = '<div class="muted">ยังไม่มีผลที่ประกาศ</div>';
+    var views = [
+      '<h2>สรุปรางวัลที่ 1 · 2 · 3</h2>' + (list.length ? '<table class="tbl"><thead><tr><th>โรงเรียน</th><th>ที่ 1</th><th>ที่ 2</th><th>ที่ 3</th></tr></thead><tbody>' +
+        list.map(function(x){ return '<tr><td class="nm">' + esc(x.name) + '</td><td><b>' + x.r1 + '</b></td><td>' + x.r2 + '</td><td>' + x.r3 + '</td></tr>'; }).join('') + '</tbody></table>' : empty),
+      '<h2>สรุปเหรียญ</h2>' + (mlist.length ? '<table class="tbl"><thead><tr><th>โรงเรียน</th><th><span class="dot" style="background:var(--gold)"></span></th><th><span class="dot" style="background:var(--silver)"></span></th><th><span class="dot" style="background:var(--bronze)"></span></th></tr></thead><tbody>' +
+        mlist.map(function(x){ return '<tr><td class="nm">' + esc(x.name) + '</td><td><b>' + x.g + '</b></td><td>' + x.s + '</td><td>' + x.b + '</td></tr>'; }).join('') + '</tbody></table>' : empty)
+    ];
+    var draw = function(){
+      $('sum').innerHTML = '<div class="sv">' + views[SIDE % 2] + '</div><div class="sdots"><i class="' + (SIDE % 2 ? '' : 'on') + '"></i><i class="' + (SIDE % 2 ? 'on' : '') + '"></i></div>';
+    };
+    draw();
+    side.views = views; side.draw = draw;
+    var sec = B.sideRotate || 15;
+    if(!sideT || sec !== sideSec){
+      if(sideT) clearInterval(sideT);
+      sideSec = sec;
+      sideT = setInterval(function(){
+        var sv = document.querySelector('#sum .sv'); if(sv) sv.classList.add('hide');
+        setTimeout(function(){ SIDE++; if(side.draw) side.draw(); }, 500);
+      }, sec * 1000);
+    }
     $('live').innerHTML = '<h2>กำลังแข่งขัน</h2>' + (B.live.length ? '<ul class="live" style="padding-left:1.2vw;margin:0">' + B.live.slice(0, 8).map(function(x){ return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' : '<div class="muted">—</div>');
   }
+
 </script>
 </body>
 </html>

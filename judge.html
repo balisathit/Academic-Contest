@@ -74,6 +74,8 @@
   .pt td:first-child,.pt th:first-child{white-space:nowrap;position:sticky;left:0;background:var(--white,#fff);z-index:1}
   .pt .pt-lock td:first-child{background:#F1F7F4}
   .pt .pt-sum{font-weight:700;min-width:64px}
+  /* รอบ 9: มือถือ · ให้ทั้งตารางพอดีจอ (คอลัมน์ รวม ไม่หลุดขอบขวา) */
+  @media (max-width:520px){.pt th,.pt td{padding:6px 4px}.pt td:first-child,.pt th:first-child{white-space:normal;max-width:96px}.pt td:first-child .small{word-break:break-word}.pt input.pt-in{width:58px}.pt .pt-sum{min-width:48px;font-size:14px}}
   .alert.bad{background:#FBD9D5;border-color:#B3261E}
   .list-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 22px;border-top:2px dashed var(--track)}
   .list-row.sel{background:var(--row-sel)}
@@ -367,7 +369,8 @@
   }
   function certModal(r){
     modal('<h3 style="font-size:20px;margin-bottom:6px">เกียรติบัตรพร้อมแล้ว</h3><p class="muted" style="margin-top:0">' + r.count + ' ใบ · ' + esc(r.name) + '</p>' +
-      '<div class="row"><a class="btn btn-primary" href="' + esc(r.url) + '" target="_blank" rel="noopener">ดาวน์โหลด PDF</a><a class="btn" href="' + esc(r.view) + '" target="_blank" rel="noopener">เปิดดู</a><button class="btn" onclick="closeModal()">ปิด</button></div>');
+      '<div class="row">' + (r.b64 ? '<button class="btn btn-primary" id="certDl">ดาวน์โหลด PDF</button>' : '<a class="btn btn-primary" href="' + esc(r.url) + '" target="_blank" rel="noopener">ดาวน์โหลด PDF</a>') + '<a class="btn" href="' + esc(r.view) + '" target="_blank" rel="noopener">เปิดดู</a><button class="btn" onclick="closeModal()">ปิด</button></div>');
+    if(r.b64 && $('certDl')) $('certDl').onclick = function(){ downloadB64(r.name, r.b64, 'application/pdf'); };
   }
   function certBusy(btn){ btn.disabled = true; btn.innerHTML = '<span class="spin" aria-hidden="true"></span> กำลังสร้างเกียรติบัตร อาจใช้เวลา 1–2 นาที'; }
   function printHtml(html){
@@ -421,7 +424,7 @@
   var FLASK = '<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F1E3A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L4.5 18.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/></svg>';
   /* ---------- ตารางกรอกคะแนนจากกระดาษ (ใช้ทั้งหน้ากรรมการ และศูนย์ควบคุมกรอกแทน) ---------- */
   /* รายการนับข้อถูก: คะแนนเต็ม และยอดรวมจากข้อมูลแบบเก่า (items/correct) */
-  function fullOf(ev){ return ev.full || ev.items * (ev.quickMath ? 2 : (ev.ptsPerItem || 1)); }
+  function fullOf(ev){ return ev.full || ev.items * (ev.per || (ev.quickMath ? 2 : (ev.ptsPerItem || 1))); }
   function sumOf(ev, d){
     d = d || {};
     if(d.sum !== undefined) return d.sum;
@@ -664,13 +667,14 @@
       '<header class="row between"><div class="row"><div class="logo">' + FLASK + '</div><div><div class="muted small">กรรมการคนที่ ' + D.judge.order + ' จาก ' + D.judge.total + '</div><div style="font-weight:700">' + esc(D.judge.name) + '</div></div></div><div class="row" style="gap:6px"><span id="qbadge"></span><button class="btn btn-sm" id="out">ออก</button></div></header>' +
       '<section class="card"><div class="head-strip"><div class="small muted">กิจกรรม ' + ev.act + ' · ' + esc(ev.levelName) + (ev.venue ? ' · ' + esc(ev.venue) : '') + '</div><h1 style="font-size:22px">' + esc(ev.name) + '</h1></div>';
     if(ev.scoring === 'จัดสายแข่ง'){ $('app').innerHTML = html + '</section><div id="bk"></div></main>'; bindOut(); renderPlacing(); return; }
+    if(ev.scoring === 'นับข้อถูก') html += countBox(ev);
     var MK = EP + 'jm' + String(PARAMS.t || '').slice(0, 12), mode = (function(){ try { return localStorage.getItem(MK) || 'one'; } catch(e){ return 'one'; } })();
     html += '<div class="row" role="group" aria-label="วิธีกรอก" style="gap:8px;margin-bottom:10px;flex-wrap:wrap"><button data-md="one" aria-pressed="' + (mode === 'one') + '" class="btn btn-sm' + (mode === 'one' ? ' btn-accent' : '') + '">กรอกทีละคน</button><button data-md="paper" aria-pressed="' + (mode === 'paper') + '" class="btn btn-sm' + (mode === 'paper' ? ' btn-accent' : '') + '">📄 กรอกจากกระดาษ (ทั้งตาราง)</button></div>';
     if(mode === 'paper' && D.entries.length){
       var plist = D.entries.map(function(x){ return { code: x.code, sub: x.short || (x.who || []).map(function(w){ return shortName(w.name); }).join(', '), detail: x.detail, locked: x.locked, total: x.total }; });
       html += '<p class="small muted" style="margin:0 0 8px">ให้คะแนนบนกระดาษให้เสร็จก่อน แล้วค่อยกรอกตามใบ เรียงตามรหัส · กด Enter ไปช่องถัดไป · ส่งครั้งเดียวทั้งตาราง</p>' + PT.html(ev, plist) +
         '<div class="row" style="margin-top:12px"><button class="btn btn-primary" id="ptSend" style="min-height:52px">ตรวจแล้วส่งทั้งตาราง</button><span class="small muted">ยืนยันแล้ว ' + done + '/' + D.entries.length + '</span></div></section></main>';
-      $('app').innerHTML = html; bindOut(); badge();
+      $('app').innerHTML = html; bindOut(); badge(); bindCount(ev);
       Array.prototype.forEach.call(document.querySelectorAll('[data-md]'), function(b){ b.onclick = function(){ try { localStorage.setItem(MK, b.dataset.md); } catch(e){} render(); }; });
       var go = PT.bind($('app'), ev, plist, function(rows, btn){
         run(btn, api('saveScoresBulk', APP.token, rows)).then(function(nd){ closeModal(); D = nd; toast('ส่งแล้ว ' + nd.bulk.saved + ' รหัส' + (nd.bulk.skipped.length ? ' · ข้ามที่ยืนยันแล้ว ' + nd.bulk.skipped.length : '')); render(); }).catch(function(){});
@@ -689,7 +693,7 @@
     html += '<section class="card" id="sheet"></section></main>';
     var oldBar = document.querySelector('.codes'), keepX = oldBar ? oldBar.scrollLeft : null, keepY = window.scrollY;
     $('app').innerHTML = html;
-    bindOut(); badge();
+    bindOut(); badge(); bindCount(ev);
     Array.prototype.forEach.call(document.querySelectorAll('[data-md]'), function(b){ b.onclick = function(){ try { localStorage.setItem(MK, b.dataset.md); } catch(e){} render(); }; });
     var bar = document.querySelector('.codes');
     if(bar && keepX !== null){ bar.scrollLeft = keepX; window.scrollTo(0, keepY); }
@@ -715,6 +719,40 @@
     if(qCount()) askConfirm('ยังมีคะแนนที่ยังไม่ได้ส่ง ' + qCount() + ' รายการ (เก็บไว้ในเครื่องนี้) ออกตอนนี้ได้ แต่ต้องกลับมาเข้าระบบในเครื่องนี้เพื่อส่ง ออกไหม', 'ออก').then(function(ok){ if(ok) go(); });
     else go();
   }; }
+
+  /* รอบ 9: นับข้อถูก · กรรมการคนที่ 1 กำหนดจำนวนข้อ/คะแนนต่อข้อ (ค่าในระบบเป็นค่าฐาน) */
+  function cnUnit(ev){ return ev.act === 13 || /คำ/.test(ev.name) ? 'คำ' : 'ข้อ'; }
+  function cnText(ev, n, p){ return n + ' ' + cnUnit(ev) + ' ' + cnUnit(ev) + 'ละ ' + p + ' คะแนน'; }
+  function cnSentence(ev, n, p){
+    var bn = ev.baseItems || ev.items, bp = ev.basePts || ev.per || 1;
+    if(!(n > 0) || !(p > 0)) return 'กรอกจำนวน' + cnUnit(ev) + 'และคะแนนต่อ' + cnUnit(ev) + 'ให้ครบ';
+    if(n === bn && p === bp) return 'ใช้ค่าตั้งต้น: ' + cnText(ev, n, p) + ' รวมเต็ม ' + (n * p) + ' คะแนน';
+    return 'เปลี่ยนจาก ' + cnText(ev, bn, bp) + ' (เต็ม ' + (bn * bp) + ') เป็น ' + cnText(ev, n, p) + ' รวมเต็ม ' + (n * p) + ' คะแนน';
+  }
+  function countBox(ev){
+    var cur = cnText(ev, ev.items, ev.per || ev.ptsPerItem || 1) + ' · เต็ม ' + fullOf(ev);
+    if(D.judge.order !== 1) return ev.custom ? '<div class="alert" style="margin-bottom:10px"><div>กรรมการคนที่ 1 กำหนด: ' + esc(cur) + '</div></div>' : '';
+    return '<details id="cnBox" class="tile" style="margin-bottom:10px"' + (ev.custom ? '' : '') + '><summary style="cursor:pointer;font-weight:700;min-height:40px;display:flex;align-items:center">⚙ จำนวน' + cnUnit(ev) + ' / คะแนนต่อ' + cnUnit(ev) + ' · ' + esc(cur) + (ev.custom ? ' <span class="chip st-warn" style="margin-left:6px">กำหนดเอง</span>' : '') + '</summary>' +
+      '<p class="small muted" style="margin:6px 0">เฉพาะกรรมการคนที่ 1 · ใช้กับกรรมการทุกคนในรายการนี้ · เหรียญคิดจากร้อยละของคะแนนเต็ม จึงใช้เกณฑ์เดิมได้</p>' +
+      '<div class="row" style="gap:10px;flex-wrap:wrap"><div class="field" style="flex:1;min-width:120px"><label for="cnN">จำนวน' + cnUnit(ev) + '</label><input id="cnN" type="number" inputmode="numeric" min="1" max="200" step="1" value="' + ev.items + '"></div>' +
+      '<div class="field" style="flex:1;min-width:120px"><label for="cnP">คะแนนต่อ' + cnUnit(ev) + '</label><input id="cnP" type="number" inputmode="numeric" min="1" max="100" step="1" value="' + (ev.per || ev.ptsPerItem || 1) + '"></div></div>' +
+      '<div class="alert" id="cnSum" style="margin-top:8px"></div>' +
+      '<div class="row" style="margin-top:8px;flex-wrap:wrap"><button class="btn btn-primary" id="cnSave">บันทึก</button>' + (ev.custom ? '<button class="btn" id="cnBase">กลับไปใช้ค่าตั้งต้น</button>' : '') + '</div></details>';
+  }
+  function bindCount(ev){
+    if(!$('cnN')) return;
+    var val = function(){ return [Math.floor(Number($('cnN').value)), Math.floor(Number($('cnP').value))]; };
+    var upd = function(){ var v = val(); $('cnSum').textContent = cnSentence(ev, v[0], v[1]); };
+    $('cnN').oninput = upd; $('cnP').oninput = upd; upd();
+    var save = function(btn, n, p){
+      askConfirm(cnSentence(ev, n, p) + ' · ใช้กับกรรมการทุกคนในรายการนี้ ยืนยันไหม', 'บันทึก').then(function(ok){
+        if(!ok) return;
+        run(btn, api('judgeSetCount', APP.token, n, p), 'บันทึกแล้ว').then(function(nd){ D = nd; render(); }).catch(function(){});
+      });
+    };
+    $('cnSave').onclick = function(){ var v = val(); if(!(v[0] >= 1 && v[1] >= 1)){ toast('กรอกจำนวนให้ครบ', true); return; } save($('cnSave'), v[0], v[1]); };
+    if($('cnBase')) $('cnBase').onclick = function(){ save($('cnBase'), ev.baseItems, ev.basePts); };
+  }
 
   function scoringNote(ev){
     if(ev.scoring === 'รูบริก') return 'เต็ม 100' + (ev.reading ? ' · หักอ่านผิดครั้งละ ' + ev.deduct : '');
@@ -753,7 +791,7 @@
         html += '<div style="margin-top:8px">' + ev.criteria.map(function(k, i){ return '<div class="crit"><div class="grow"><label for="c' + i + '" style="margin:0">' + esc(k.name) + '</label><div class="small muted">เต็ม ' + k.max + '</div></div><input id="c' + i + '" data-i="' + i + '" type="number" inputmode="decimal" min="0" max="' + k.max + '" step="0.5" value="' + esc(d.c[i]) + '"' + dis + '></div>'; }).join('') + '</div>';
         if(ev.reading) html += '<div class="crit"><div class="grow"><label for="err" style="margin:0">จำนวนครั้งที่อ่านผิด</label><div class="small muted">หักครั้งละ ' + ev.deduct + ' คะแนน</div></div><input id="err" type="number" inputmode="numeric" min="0" step="1" value="' + esc(d.err || 0) + '"' + dis + '></div>';
       } else if(ev.scoring === 'นับข้อถูก'){
-        var per = ev.quickMath ? 'ข้อละ 2 คะแนน (ข้อที่ไม่มีใครตอบตรง คนที่ใกล้ที่สุดได้คะแนนตามที่กรรมการตัดสิน)' : 'ข้อละ ' + (ev.ptsPerItem || 1) + ' คะแนน';
+        var per = cnUnit(ev) + 'ละ ' + (ev.per || ev.ptsPerItem || 1) + ' คะแนน' + (ev.quickMath ? ' (ข้อที่ไม่มีใครตอบตรง คนที่ใกล้ที่สุดได้คะแนนตามที่กรรมการตัดสิน)' : '');
         html += '<p class="small muted" style="margin:12px 0 0">รวมคะแนนจากใบให้คะแนนก่อน แล้วกรอกยอดรวม · ' + per + '</p><div class="field" style="margin-top:8px;text-align:center"><label for="cor">คะแนนรวม (เต็ม ' + fullOf(ev) + ')</label><div class="stepper"><button class="btn btn-icon" type="button" id="dec"' + dis + ' aria-label="ลด">−</button><input id="cor" type="number" inputmode="numeric" min="0" max="' + fullOf(ev) + '" value="' + esc(d.sum) + '"' + dis + '><button class="btn btn-icon" type="button" id="inc"' + dis + ' aria-label="เพิ่ม">+</button></div></div>';
       } else {
         html += '<div class="att' + (ev.twoTimer ? '' : ' one') + '" style="margin-top:14px"><span></span>' + (ev.twoTimer ? '<b class="small">ผู้จับเวลา 1</b><b class="small">ผู้จับเวลา 2</b>' : '<b class="small">ผล (' + esc(ev.unit) + ')</b>');
