@@ -867,11 +867,12 @@
     if(!PI) return null;
     if(!PI.open) return ['การรับสมัคร', 'ปิดแล้ว'];
     var m = /^(\d+)\/(\d+)\/(\d+)$/.exec(PI.closeDate || ''); if(!m) return null;
-    var end = new Date(+m[3], +m[2] - 1, +m[1], 23, 59, 59), now = new Date();
-    if(now > end) return ['การรับสมัคร', 'ปิดแล้ว'];
+    var end = PI.closeAtMs ? new Date(PI.closeAtMs) : new Date(+m[3], +m[2] - 1, +m[1], 23, 59, 59), now = new Date();
+    if(now >= end) return ['การรับสมัคร', 'ปิดแล้ว'];
+    var tm = /\s(\d{1,2}:\d{2})$/.exec(PI.closeAtText || ''), endTxt = tm ? tm[1] : '24:00';
     var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     var days = Math.round((new Date(+m[3], +m[2] - 1, +m[1]) - today) / 864e5);
-    return ['ปิดรับสมัคร ' + thDate(PI.closeDate), days ? 'อีก ' + days + ' <span class="small muted">วัน</span>' : 'วันนี้ <span class="small muted">ถึง 24:00 น.</span>'];
+    return ['ปิดรับสมัคร ' + thDate(PI.closeDate), days ? 'อีก ' + days + ' <span class="small muted">วัน</span>' : 'วันนี้ <span class="small muted">ถึง ' + endTxt + ' น.</span>'];
   }
   function drawStats(d){
     if(d) CH.d = d; d = CH.d;

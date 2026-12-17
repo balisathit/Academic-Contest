@@ -643,7 +643,7 @@
     var rows = O.events.filter(function(e){ return (UI.level === 'all' || LEVEL[UI.level] === e.levelName) && (UI.stg === 'all' || (stageOf(e) === UI.stg && e.regs)); });
     var strip = '<div class="row" style="gap:6px;flex-wrap:wrap;padding:0 22px 12px"><span class="small muted" style="align-self:center">ติดตามผล (รายการที่มีผู้สมัคร):</span>' + STG.map(function(x){ return '<button class="btn btn-sm' + (UI.stg === x[0] ? ' btn-accent' : '') + '" data-stg="' + x[0] + '">' + x[1] + (x[0] === 'all' ? '' : ' · ' + cntS(x[0])) + '</button>'; }).join('') + '</div>';
     $('view').innerHTML = '<section class="soft" style="padding:0;overflow:hidden"><div class="row between" style="padding:16px 22px"><div class="row">' + lv.map(function(l){ return '<button class="btn btn-sm' + (UI.level === l[0] ? ' btn-accent' : '') + '" data-lv="' + l[0] + '">' + l[1] + '</button>'; }).join('') + '</div>' +
-'<div class="row" style="gap:6px">' + (O.me.role === 'admin' ? '<button class="btn btn-sm" id="allc">ออกรหัสผู้แข่งขันทุกรายการ</button>' : '') + '<button class="btn btn-sm" id="bkall" title="PDF ใส่ซองกรรมการ 1 ไฟล์ต่อรายการ">ชุดเอกสารกรรมการ (PDF)</button><button class="btn btn-sm" id="bkxl" title="ใช้คำนวณผลเมื่อระบบล่ม">Excel คำนวณผลออฟไลน์</button></div></div>' + strip + '<div class="scroll-x"><table class="t"><thead><tr><th>รายการ</th><th>เวลา/สนาม</th><th class="c">สมัคร</th><th class="c">กรรมการ</th><th style="min-width:120px">ความคืบหน้า</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
+'<div class="row" style="gap:6px">' + (O.me.role === 'admin' ? '<button class="btn btn-sm" id="allc">ออกรหัสผู้แข่งขันทุกรายการ</button>' : '') + '' + (O.me.role === 'admin' ? '<button class="btn btn-sm" id="regc" title="เปิด/ปิดรับสมัคร และตั้งวันเวลาปิด">' + (O.regClose && O.regClose.now ? '🟢 รับสมัครถึง ' + esc(O.regClose.atText || '-') : '🔴 ปิดรับสมัคร') + '</button>' : '') + '<button class="btn btn-sm" id="late" title="รายการที่มีการเพิ่มทีม เปลี่ยนตัว หรือยกเลิก หลังเวลาปิดรับสมัคร">เปลี่ยนหลังปิดรับ</button><button class="btn btn-sm" id="bkall" title="PDF ใส่ซองกรรมการ 1 ไฟล์ต่อรายการ">ชุดเอกสารกรรมการ (PDF)</button><button class="btn btn-sm" id="bkxl" title="ใช้คำนวณผลเมื่อระบบล่ม">Excel คำนวณผลออฟไลน์</button></div></div>' + strip + '<div class="scroll-x"><table class="t"><thead><tr><th>รายการ</th><th>เวลา/สนาม</th><th class="c">สมัคร</th><th class="c">กรรมการ</th><th style="min-width:120px">ความคืบหน้า</th><th>สถานะ</th><th></th></tr></thead><tbody>' +
       rows.map(function(e){
         var p = e.progress === null ? '' : '<div class="bar' + (e.progress >= 1 ? ' full' : '') + '"><i style="width:' + Math.round(e.progress * 100) + '%"></i></div>';
         return '<tr' + (e.cancelled ? ' style="opacity:.55"' : '') + '><td><b>' + e.act + '. ' + esc(e.name) + '</b>' + (e.cancelled ? ' <span class="chip st-bad">ยกเลิกแล้ว</span>' : '') + '<div class="small muted">' + esc(e.levelName) + ' · ' + esc(e.scoring) + '</div></td><td class="small">' + (e.start ? esc(e.start + '–' + e.end) : '') + (e.slot ? (e.start ? ' · ' : '') + 'ช่วง' + esc(e.slot) : (e.start ? '' : '<span class="muted">ยังไม่กำหนด</span>')) + '<div class="muted">' + esc(e.venue) + '</div></td>' +
@@ -653,6 +653,8 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-lv]'), function(b){ b.onclick = function(){ UI.level = b.dataset.lv; viewEvents(); }; });
     Array.prototype.forEach.call(document.querySelectorAll('[data-ev]'), function(b){ b.onclick = function(){ UI.ev = b.dataset.ev; openEvent(UI.ev); }; });
     $('bkall').onclick = function(){ backupPackAll($('bkall')); };
+    $('late').onclick = function(){ lateChangesModal($('late')); };
+    if($('regc')) $('regc').onclick = function(){ regCloseModal(); };
     $('bkxl').onclick = function(){ calcExcel($('bkxl')); };
     if($('allc')) $('allc').onclick = function(){ askConfirm('ออกรหัสผู้แข่งขันแบบสุ่มให้ทุกทีมที่ยังไม่มีรหัส ทุกรายการ ?').then(function(ok){ if(ok) run($('allc'), api('assignAllCodes', APP.token), 'ออกรหัสแล้ว').then(function(o){ O = o; render(); }).catch(function(){}); }); };
   }
@@ -1652,6 +1654,41 @@
       };
       step(0);
     });
+  }
+  /* รอบ 10b: ตั้งการรับสมัครจากศูนย์ควบคุม */
+  function regCloseModal(){
+    var R = O.regClose || { open: true, date: '', time: '24:00' };
+    var status = R.now ? 'ตอนนี้: <b style="color:var(--ok,#1a7f4b)">เปิดรับสมัคร</b> ถึง ' + esc(R.atText || '-') + ' น.' : 'ตอนนี้: <b style="color:var(--danger)">ปิดรับสมัคร</b>' + (R.atText ? ' (เวลาปิด ' + esc(R.atText) + ' น.)' : '');
+    modal('<h3 style="font-size:20px;margin-bottom:6px">การรับสมัคร</h3><p>' + status + '</p>' +
+      '<label style="display:flex;gap:10px;align-items:center;font-weight:700;margin:8px 0"><input type="checkbox" id="rcOpen"' + (R.open ? ' checked' : '') + '> เปิดรับสมัคร (เอาติ๊กออก = ปิดทันที)</label>' +
+      '<div class="row" style="gap:10px;flex-wrap:wrap"><div class="field" style="flex:1;min-width:150px"><label for="rcDate">วันปิดรับสมัคร</label><input id="rcDate" type="date" value="' + esc(R.custom ? R.date : '') + '"></div>' +
+      '<div class="field" style="width:120px"><label for="rcTime">เวลา</label><input id="rcTime" value="' + esc(R.time || '24:00') + '" placeholder="24:00" inputmode="numeric"></div></div>' +
+      '<p class="small muted">หลังเวลานี้ โรงเรียนเพิ่ม แก้ หรือยกเลิกเองไม่ได้ · กรรมการกลางแก้แทนได้ด้วยปุ่ม เข้าแทน + เหตุผล · 24:00 = เที่ยงคืนสิ้นวัน' +
+      (R.closeDate ? ' · เว้นวันว่าง = ใช้วันปิดรับสมัครในชีต (' + esc(R.closeDate) + ' 24:00)' : '') + '</p>' +
+      '<div class="row" style="margin-top:10px"><button class="btn btn-primary" id="rcSave">บันทึก</button><button class="btn" onclick="closeModal()">ยกเลิก</button></div>');
+    $('rcSave').onclick = function(){
+      var o = { open: $('rcOpen').checked, date: $('rcDate').value, time: ($('rcTime').value || '24:00').trim().replace('.', ':') };
+      if(o.date && !/^\d{1,2}:\d{2}$/.test(o.time)){ toast('เวลาเช่น 07:00 หรือ 24:00', true); return; }
+      run($('rcSave'), api('adminSetRegClose', APP.token, o), 'บันทึกแล้ว').then(function(r){ O.regClose = r; O.info.open = r.now; O.info.closeAtText = r.atText; closeModal(); render(); }).catch(function(){});
+    };
+  }
+  /* รอบ 10: รายการที่เปลี่ยนหลังเวลาปิดรับสมัคร → พิมพ์ชุดเอกสารใหม่เฉพาะรายการนั้น */
+  function lateChangesModal(btn){
+    run(btn, api('lateChanges', APP.token)).then(function(r){
+      var html = '<h3 style="font-size:20px;margin-bottom:6px">เปลี่ยนหลังปิดรับสมัคร</h3>' +
+        '<p class="small muted">' + (r.closeAtText ? 'ปิดรับสมัคร ' + esc(r.closeAtText) + ' น. · ' : 'ยังไม่ได้ตั้งเวลาปิดรับสมัคร · ') + 'รายการที่มีการเพิ่มทีม เปลี่ยนตัว หรือยกเลิกหลังเวลานั้น ควรพิมพ์ชุดเอกสารกรรมการใหม่</p>';
+      if(!r.events.length) html += '<div class="alert">ยังไม่มีการเปลี่ยนแปลงหลังปิดรับสมัคร</div>';
+      html += r.events.map(function(e){
+        return '<div class="tile" style="margin-top:10px"><div class="row between" style="flex-wrap:wrap;gap:8px"><div><b>' + esc(e.id) + ' · ' + esc(e.name) + '</b> <span class="small muted">' + esc(e.levelName) + ' · ' + e.items.length + ' ครั้ง</span></div>' +
+          '<button class="btn btn-sm btn-primary" data-reprint="' + esc(e.id) + '">พิมพ์ชุดเอกสารใหม่</button></div>' +
+          '<table class="tbl small" style="margin-top:6px"><thead><tr><th>เวลา</th><th>การกระทำ</th><th>รหัส · โรงเรียน</th><th>โดย</th><th>เหตุผล</th></tr></thead><tbody>' +
+          e.items.map(function(x){ return '<tr><td>' + esc(x.at) + '</td><td>' + esc(x.action) + '</td><td>' + esc((x.code ? x.code + ' · ' : '') + x.room) + '</td><td>' + esc(x.user) + '</td><td>' + esc(String(x.reason).replace(/^กรรมการกลางเข้าแทน:\s*/, '')) + '</td></tr>'; }).join('') +
+          '</tbody></table></div>';
+      }).join('');
+      html += '<div class="row" style="margin-top:12px"><button class="btn" onclick="closeModal()">ปิด</button></div>';
+      modal(html);
+      Array.prototype.forEach.call(document.querySelectorAll('[data-reprint]'), function(b){ b.onclick = function(){ backupPackOne(b, b.dataset.reprint); }; });
+    }).catch(function(){});
   }
   function backupPackOne(btn, eventId){
     run(btn, api('backupPackPdf', APP.token, { eventId: eventId })).then(function(r){ downloadB64(r.name, r.base64); toast('ดาวน์โหลด ' + r.name); }).catch(function(){});

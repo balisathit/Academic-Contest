@@ -677,11 +677,14 @@
     setTimeout(function(){ window.scrollTo(0, y); }, 0);
   }
 
+  /* รอบ 10: "22/12/2026 24:00" → "22 ธ.ค. 2569 เวลา 24:00 น." */
+  function thDateTime(t){ var m = /^(\S+)\s+(\d{1,2}:\d{2})$/.exec(t || ''); return m ? thDate(m[1]) + ' เวลา ' + m[2] + ' น.' : thDate(t); }
   function render(){
     if(UI.form) return renderFormPage();
     var regCount = liveRegs().length;
     var students = []; liveRegs().forEach(function(r){ r.members.forEach(function(m){ if(students.indexOf(m) < 0) students.push(m); }); });
-    var phaseMsg = D.phase.canAdd ? (D.info.closeDate ? 'สมัครได้ตั้งแต่วันนี้ ถึง ' + thDate(D.info.closeDate) : 'เปิดรับสมัคร') : (D.phase.canChange ? 'ปิดรับสมัครแล้ว เปลี่ยนตัวได้ถึงเช้าวันแข่ง' : 'ปิดรับสมัครแล้ว');
+    var phaseMsg = D.phase.imp ? (D.phase.realAdd ? 'กรรมการกลางเข้าแทน · ยังเปิดรับสมัคร' : 'กรรมการกลางเข้าแทน · ปิดรับสมัครแล้ว (แก้ได้โดยใส่เหตุผล)') :
+      D.phase.canAdd ? (D.info.closeAtText ? 'สมัคร แก้ไข หรือยกเลิกได้ถึง ' + thDateTime(D.info.closeAtText) : 'เปิดรับสมัคร') : 'ปิดรับสมัครแล้ว · เพิ่ม แก้ไข หรือยกเลิกไม่ได้ ติดต่อกรรมการกลาง';
     $('app').innerHTML =
       '<header class="topbar">' +
         '<div class="row"><div class="logo">' + FLASK + '</div><div><div class="muted small">' + esc(D.info.name) + '</div><h1 style="font-size:24px">ระบบสมัครแข่งขัน</h1></div></div>' +
@@ -769,7 +772,7 @@
     var box = $('form');
     var r = regOf(e.id);
     var t = r && r.teacherId ? tById(r.teacherId) : null;
-    var lockAdd = !r && !canAddTo(e);
+    var lockAdd = (!r && !canAddTo(e)) || (r && !D.phase.canChange);
     var html = '<div class="head-strip"><div class="small muted">กิจกรรม ' + e.act + ' · ' + esc(e.levelName) + ' · ' + esc(e.type) + (e.slot ? ' · แข่งช่วง' + esc(e.slot) : '') + '</div><h2 style="font-size:22px">' + esc(e.name) + '</h2></div><form id="rf" class="stack">' +
       (e.slot ? '<div class="small muted">นักเรียน 1 รูปลงแข่งได้หลายรายการ ถ้าแข่งคนละช่วงเวลา (เช้า / บ่าย)</div>' : '');
     html += '<div class="people">';
