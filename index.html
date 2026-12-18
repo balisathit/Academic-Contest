@@ -15,7 +15,7 @@
 
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Mali:wght@400;500;600;700&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --ink:#0F1E3A; --muted:#52627A; --muted2:#3C4A63; --line:#D6DEEA; --track:#E4EAF2; --chip:#E9EEF5;
@@ -76,7 +76,8 @@
   .pt .pt-lock td:first-child{background:#F1F7F4}
   .pt .pt-sum{font-weight:700;min-width:64px}
   /* รอบ 9: มือถือ · ให้ทั้งตารางพอดีจอ (คอลัมน์ รวม ไม่หลุดขอบขวา) */
-  @media (max-width:520px){.pt th,.pt td{padding:6px 4px}.pt td:first-child,.pt th:first-child{white-space:normal;max-width:96px}.pt td:first-child .small{word-break:break-word}.pt input.pt-in{width:58px}.pt .pt-sum{min-width:48px;font-size:14px}}
+  /* รอบ 11: มือถือ คอลัมน์แรกกว้างพอให้รหัสไม่ขาด ชื่อย่อโรงเรียนไม่ตัดทีละพยางค์ · ช่องกรอกแคบลงเล็กน้อย · หัวเกณฑ์ตัวเล็ก */
+  @media (max-width:520px){.pt th,.pt td{padding:6px 4px}.pt td:first-child,.pt th:first-child{white-space:normal;min-width:104px;max-width:132px}.pt td:first-child b{white-space:nowrap}.pt td:first-child .small{word-break:normal;overflow-wrap:normal;line-height:1.3}.pt thead th{font-size:13px;line-height:1.25}.pt thead th .small{font-size:11.5px}.pt input.pt-in{width:54px}.pt .pt-sum{min-width:44px;font-size:14px}}
   .alert.bad{background:#FBD9D5;border-color:#B3261E}
   .list-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 22px;border-top:2px dashed var(--track)}
   .list-row.sel{background:var(--row-sel)}
@@ -108,12 +109,23 @@
   body.printing > *:not(#printArea){display:none !important}
   body.printing #printArea{display:block;color:#000;font-family:'Mali',sans-serif}
   #printArea h2{font-family:'Mitr';font-size:20px;margin:0 0 4px}
-  #printArea table{width:100%;border-collapse:collapse;font-size:14px}
+  #printArea table{width:100%;width:calc(100% - 1.5px);border-collapse:collapse;font-size:14px}
   #printArea th,#printArea td{border:1px solid #444;padding:6px 8px;text-align:left;vertical-align:top}
   #printArea .labels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   #printArea .label{border:2px dashed #444;border-radius:10px;padding:14px 8px;text-align:center;break-inside:avoid}
   #printArea .label b{display:block;font-family:'Mitr';font-size:34px;letter-spacing:1px}
   @page{margin:12mm}
+  /* รอบ 11: ใบสรุปการสมัคร (หน้าสมัคร) A4 ฟอนต์ Sarabun ตัวเดียว */
+  #printArea .rs{font-family:'Sarabun',sans-serif;font-size:11pt;line-height:1.3;color:#000}
+  #printArea .rs .rs-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:1.5px solid #000;padding-bottom:4px;margin-bottom:6px}
+  #printArea .rs h1{font-family:'Sarabun',sans-serif;font-size:15pt;font-weight:700;margin:0;line-height:1.2}
+  #printArea .rs .rs-sub{font-size:10pt}#printArea .rs .rs-st{font-size:10pt;text-align:right;white-space:nowrap}
+  #printArea .rs table{width:100%;width:calc(100% - 1.5px);border-collapse:collapse;table-layout:fixed;font-size:10.5pt}
+  #printArea .rs th,#printArea .rs td{border:1px solid #000;padding:2px 5px;vertical-align:top;text-align:left}
+  #printArea .rs th{background:#e8e8e8;font-size:10pt}#printArea .rs tr{break-inside:avoid}
+  #printArea .rs tr.lv td{background:#f2f2f2;font-weight:700}#printArea .rs tr.lv span{font-weight:400}
+  #printArea .rs .c{text-align:center}#printArea .rs .nw{white-space:nowrap}#printArea .rs .w{white-space:nowrap}
+  #printArea .rs .g{font-size:9pt;color:#333}#printArea .rs .ft{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:9.5pt}
   /* หน้าจอโหลดตามปุ่มที่กด (4 ธ.ค. 2569) */
   .btn.is-busy{opacity:1 !important;cursor:progress}
   .btn.is-busy .spin{width:16px;height:16px;border-width:2.5px}
@@ -462,7 +474,7 @@
       return '<div class="scroll-x pt-wrap"><table class="t pt"><thead><tr><th>รหัส</th>' + cols.map(function(c){ return '<th class="c">' + esc(c.label) + '<div class="small muted" style="font-weight:400">' + esc(c.sub || '') + '</div></th>'; }).join('') + '<th class="c">ขาด</th><th class="c">รวม</th></tr></thead><tbody>' +
         list.map(function(x, i){
           var v = PT.vals(ev, x.detail), dis = x.locked ? ' disabled' : '';
-          return '<tr data-i="' + i + '"' + (x.locked ? ' class="pt-lock"' : '') + '><td><b>' + esc(x.code) + '</b>' + (x.sub ? '<div class="small muted">' + esc(x.sub) + '</div>' : '') + (x.locked ? '<div class="small" style="color:#1B7A55">✓ ยืนยันแล้ว</div>' : '') + '</td>' +
+          return '<tr data-i="' + i + '"' + (x.locked ? ' class="pt-lock"' : '') + '><td><b>' + esc(x.code) + '</b>' + (x.sub ? '<div class="small muted">' + (/\s/.test(String(x.sub).trim()) ? String(x.sub).split(/\s+/).filter(String).map(function(w){ return '<span style="white-space:nowrap">' + esc(w) + '</span>'; }).join(' ') : esc(x.sub)) + '</div>' : '') + (x.locked ? '<div class="small" style="color:#1B7A55">✓ ยืนยันแล้ว</div>' : '') + '</td>' +
             cols.map(function(c){ var val = v[c.k]; return '<td class="c"><input class="pt-in" inputmode="decimal" aria-label="' + esc(x.code + ' ' + c.label + ' ' + (c.sub || '')) + '" data-k="' + c.k + '" value="' + esc(val === undefined || val === null ? '' : val) + '"' + dis + '></td>'; }).join('') +
             '<td class="c"><input type="checkbox" class="pt-ab" aria-label="' + esc(x.code) + ' ขาดแข่ง"' + (v.absent ? ' checked' : '') + dis + '></td><td class="c pt-sum">' + (x.total === null || x.total === undefined ? '' : esc(x.total)) + '</td></tr>';
         }).join('') + '</tbody></table></div>';
@@ -730,7 +742,7 @@
       html += '<div class="list-row' + (UI.sel === e.id ? ' sel' : '') + '"><span class="num">' + e.act + '</span>' +
         '<div class="grow" style="flex:1 1 220px"><div style="font-weight:700">' + esc(e.name) + '</div><div class="row" style="gap:6px;margin-top:4px">' +
         '<span class="chip b lv-' + e.level + '">' + esc(e.levelName) + '</span><span class="chip">' + esc(e.type + (e.min === e.max ? ' ' + e.max + ' รูป' : ' ไม่เกิน ' + e.max + ' รูป')) + '</span>' +
-        '<span class="chip">' + (e.start ? 'เวลา ' + esc(e.start) + '–' + esc(e.end) : (e.slot ? 'ช่วง' + esc(e.slot) : 'เวลา: รอประกาศ')) + '</span>' + (e.start && e.slot ? '<span class="chip">ช่วง' + esc(e.slot) + '</span>' : '') + (e.venue ? '<span class="chip">' + esc(e.venue) + '</span>' : '') + '</div></div>' +
+        '<span class="chip">' + (e.start ? (e.end ? 'เวลา ' + esc(e.start) + '–' + esc(e.end) + ' น.' : 'เริ่ม ' + esc(e.start) + ' น.') : (e.slot ? 'ช่วง' + esc(e.slot) : 'เวลา: รอประกาศ')) + '</span>' + (e.start && e.slot ? '<span class="chip">ช่วง' + esc(e.slot) + '</span>' : '') + (e.venue ? '<span class="chip">' + esc(e.venue) + '</span>' : '') + '</div></div>' +
         (evApproved(e.id) ? '<span class="chip">อนุมัติผลแล้ว</span>' : '') +
         (r ? '<span class="chip st-ok">✓ สมัครแล้ว</span>' + (r.late ? '<span class="chip st-warn">สมัครหน้างาน</span>' : '') : (canOpen(e) ? '<span class="chip">ยังไม่สมัคร</span>' : '<span class="chip">ไม่เปิดรับ</span>')) +
         '<button class="btn btn-sm' + (r ? '' : ' btn-accent') + '" data-pick="' + e.id + '"' + (!r && !canAddTo(e) ? ' disabled' : '') + '>' + (r ? 'แก้ไข' : 'สมัคร') + '</button></div>';
@@ -848,7 +860,7 @@
   }
 
   function renderReview(){
-    var html = '<section class="stack"><div class="card row between"><div><h2 style="font-size:22px">สรุปการสมัคร · ' + esc(D.room.name) + '</h2><div class="muted small">' + liveRegs().length + ' รายการ · แก้ไขได้ถึงวันปิดรับสมัคร</div></div><div class="row noprint"><button class="btn" onclick="window.print()">พิมพ์ใบสรุป</button></div></div>';
+    var html = '<section class="stack"><div class="card row between"><div><h2 style="font-size:22px">สรุปการสมัคร · ' + esc(D.room.name) + '</h2><div class="muted small">' + liveRegs().length + ' รายการ · แก้ไขได้ถึงวันปิดรับสมัคร</div></div><div class="row noprint"><button class="btn" id="rsPrint">พิมพ์ใบสรุป</button></div></div>';
     if(!D.regs.length) html += '<div class="soft muted" style="text-align:center">ยังไม่ได้สมัครรายการใด</div>';
     ['P','L','U','S'].forEach(function(l){
       var rs = D.regs.filter(function(r){ var e = evById(r.eventId); return e && e.level === l; });
@@ -864,6 +876,38 @@
     });
     $('view').innerHTML = html + '</section>';
     Array.prototype.forEach.call(document.querySelectorAll('[data-edit]'), function(b){ b.onclick = function(){ var e = evById(b.dataset.edit); UI.view = 'list'; UI.level = e.level; openForm(e.id); }; });
+    $('rsPrint').onclick = printSummary;
+  }
+
+  /* รอบ 11: ใบสรุปการสมัคร A4 แผ่นเดียว (ไม่พิมพ์ทั้งหน้าเว็บ) */
+  function summaryHtml(){
+    var nw = function(t){ t = String(t || '').trim(); return /\s/.test(t) ? t.split(/\s+/).map(function(w){ return '<span class="w">' + esc(w) + '</span>'; }).join(' ') : esc(t); };
+    var live = liveRegs(), st = {}, tc = {};
+    live.forEach(function(r){ r.members.forEach(function(m){ st[m] = 1; }); if(r.teacherId) tc[r.teacherId] = 1; });
+    var now = new Date(), pad = function(n){ return (n < 10 ? '0' : '') + n; };
+    var stamp = thDate(now.getDate() + '/' + (now.getMonth() + 1) + '/' + now.getFullYear()) + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ' น.';
+    var LVF = { P: 'ประถมศึกษา', L: 'มัธยมศึกษาตอนต้น', U: 'มัธยมศึกษาตอนปลาย', S: 'มัธยมศึกษา (ม.1–ม.6)' };
+    var rows = '', k = 0;
+    ['P','L','U','S'].forEach(function(l){
+      var rs = live.filter(function(r){ var e = evById(r.eventId); return e && e.level === l; });
+      if(!rs.length) return;
+      rows += '<tr class="lv"><td colspan="5">' + LVF[l] + ' <span>· ' + rs.length + ' รายการ</span></td></tr>';
+      rs.forEach(function(r){
+        var e = evById(r.eventId); k++;
+        rows += '<tr><td class="c">' + k + '</td><td><b>' + e.act + '.</b> ' + esc(e.name) + (e.max > 1 ? ' <span class="g">(ทีม)</span>' : '') + '</td><td class="c nw">' + esc(r.code || '-') + '</td><td>' +
+          r.members.map(function(m){ var x = stById(m); return nw(stName(m)) + (x ? ' <span class="g">' + esc(x.grade) + '</span>' : ''); }).join('<br>') + '</td><td>' + nw(tName(r.teacherId)) + '</td></tr>';
+      });
+    });
+    if(!rows) rows = '<tr><td colspan="5" class="c">ยังไม่ได้สมัครรายการใด</td></tr>';
+    return '<div class="rs"><div class="rs-hd"><div><div class="rs-sub">' + esc(D.info.name) + (D.info.eventDate ? ' · วันแข่ง ' + esc(thDate(D.info.eventDate)) : '') + '</div><h1>ใบสรุปการสมัคร · ' + esc(D.room.name) + '</h1></div>' +
+      '<div class="rs-st"><b>' + live.length + '</b> รายการ · นักเรียน <b>' + Object.keys(st).length + '</b> รูป · ครู <b>' + Object.keys(tc).length + '</b> ท่าน' + (D.info.closeAtText ? '<br>แก้ไขได้ถึง ' + esc(thDateTime(D.info.closeAtText)) : '') + '</div></div>' +
+      '<table><colgroup><col style="width:9mm"><col style="width:60mm"><col style="width:21mm"><col><col style="width:46mm"></colgroup>' +
+      '<thead><tr><th class="c">ที่</th><th>รายการแข่งขัน</th><th class="c">รหัส</th><th>ผู้เข้าแข่งขัน</th><th>ครูที่ปรึกษา</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="ft"><span>พิมพ์เมื่อ ' + esc(stamp) + '</span><span>ตรวจการสะกดชื่อ-นามสกุลก่อนวันปิดรับสมัคร (ใช้พิมพ์เกียรติบัตร)</span></div></div>';
+  }
+  function printSummary(){
+    var html = summaryHtml(), go = function(){ printHtml(html); }, done = false, once = function(){ if(!done){ done = true; go(); } };
+    try { document.fonts.load('400 11pt Sarabun').then(function(){ return document.fonts.load('700 11pt Sarabun'); }).then(once, once); setTimeout(once, 2500); } catch(e){ once(); }
   }
 
   if(PARAMS.as){

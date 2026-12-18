@@ -14,7 +14,7 @@
 
 <script src="config.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Mali:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@500;600&family=Mali:wght@400;500;600;700&family=Sarabun:wght@400;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --ink:#0F1E3A; --muted:#52627A; --muted2:#3C4A63; --line:#D6DEEA; --track:#E4EAF2; --chip:#E9EEF5;
@@ -75,7 +75,8 @@
   .pt .pt-lock td:first-child{background:#F1F7F4}
   .pt .pt-sum{font-weight:700;min-width:64px}
   /* รอบ 9: มือถือ · ให้ทั้งตารางพอดีจอ (คอลัมน์ รวม ไม่หลุดขอบขวา) */
-  @media (max-width:520px){.pt th,.pt td{padding:6px 4px}.pt td:first-child,.pt th:first-child{white-space:normal;max-width:96px}.pt td:first-child .small{word-break:break-word}.pt input.pt-in{width:58px}.pt .pt-sum{min-width:48px;font-size:14px}}
+  /* รอบ 11: มือถือ คอลัมน์แรกกว้างพอให้รหัสไม่ขาด ชื่อย่อโรงเรียนไม่ตัดทีละพยางค์ · ช่องกรอกแคบลงเล็กน้อย · หัวเกณฑ์ตัวเล็ก */
+  @media (max-width:520px){.pt th,.pt td{padding:6px 4px}.pt td:first-child,.pt th:first-child{white-space:normal;min-width:104px;max-width:132px}.pt td:first-child b{white-space:nowrap}.pt td:first-child .small{word-break:normal;overflow-wrap:normal;line-height:1.3}.pt thead th{font-size:13px;line-height:1.25}.pt thead th .small{font-size:11.5px}.pt input.pt-in{width:54px}.pt .pt-sum{min-width:44px;font-size:14px}}
   .alert.bad{background:#FBD9D5;border-color:#B3261E}
   .list-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 22px;border-top:2px dashed var(--track)}
   .list-row.sel{background:var(--row-sel)}
@@ -107,12 +108,23 @@
   body.printing > *:not(#printArea){display:none !important}
   body.printing #printArea{display:block;color:#000;font-family:'Mali',sans-serif}
   #printArea h2{font-family:'Mitr';font-size:20px;margin:0 0 4px}
-  #printArea table{width:100%;border-collapse:collapse;font-size:14px}
+  #printArea table{width:100%;width:calc(100% - 1.5px);border-collapse:collapse;font-size:14px}
   #printArea th,#printArea td{border:1px solid #444;padding:6px 8px;text-align:left;vertical-align:top}
   #printArea .labels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
   #printArea .label{border:2px dashed #444;border-radius:10px;padding:14px 8px;text-align:center;break-inside:avoid}
   #printArea .label b{display:block;font-family:'Mitr';font-size:34px;letter-spacing:1px}
   @page{margin:12mm}
+  /* รอบ 11: ใบสรุปการสมัคร (หน้าสมัคร) A4 ฟอนต์ Sarabun ตัวเดียว */
+  #printArea .rs{font-family:'Sarabun',sans-serif;font-size:11pt;line-height:1.3;color:#000}
+  #printArea .rs .rs-hd{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:1.5px solid #000;padding-bottom:4px;margin-bottom:6px}
+  #printArea .rs h1{font-family:'Sarabun',sans-serif;font-size:15pt;font-weight:700;margin:0;line-height:1.2}
+  #printArea .rs .rs-sub{font-size:10pt}#printArea .rs .rs-st{font-size:10pt;text-align:right;white-space:nowrap}
+  #printArea .rs table{width:100%;width:calc(100% - 1.5px);border-collapse:collapse;table-layout:fixed;font-size:10.5pt}
+  #printArea .rs th,#printArea .rs td{border:1px solid #000;padding:2px 5px;vertical-align:top;text-align:left}
+  #printArea .rs th{background:#e8e8e8;font-size:10pt}#printArea .rs tr{break-inside:avoid}
+  #printArea .rs tr.lv td{background:#f2f2f2;font-weight:700}#printArea .rs tr.lv span{font-weight:400}
+  #printArea .rs .c{text-align:center}#printArea .rs .nw{white-space:nowrap}#printArea .rs .w{white-space:nowrap}
+  #printArea .rs .g{font-size:9pt;color:#333}#printArea .rs .ft{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:9.5pt}
   /* หน้าจอโหลดตามปุ่มที่กด (4 ธ.ค. 2569) */
   .btn.is-busy{opacity:1 !important;cursor:progress}
   .btn.is-busy .spin{width:16px;height:16px;border-width:2.5px}
@@ -461,7 +473,7 @@
       return '<div class="scroll-x pt-wrap"><table class="t pt"><thead><tr><th>รหัส</th>' + cols.map(function(c){ return '<th class="c">' + esc(c.label) + '<div class="small muted" style="font-weight:400">' + esc(c.sub || '') + '</div></th>'; }).join('') + '<th class="c">ขาด</th><th class="c">รวม</th></tr></thead><tbody>' +
         list.map(function(x, i){
           var v = PT.vals(ev, x.detail), dis = x.locked ? ' disabled' : '';
-          return '<tr data-i="' + i + '"' + (x.locked ? ' class="pt-lock"' : '') + '><td><b>' + esc(x.code) + '</b>' + (x.sub ? '<div class="small muted">' + esc(x.sub) + '</div>' : '') + (x.locked ? '<div class="small" style="color:#1B7A55">✓ ยืนยันแล้ว</div>' : '') + '</td>' +
+          return '<tr data-i="' + i + '"' + (x.locked ? ' class="pt-lock"' : '') + '><td><b>' + esc(x.code) + '</b>' + (x.sub ? '<div class="small muted">' + (/\s/.test(String(x.sub).trim()) ? String(x.sub).split(/\s+/).filter(String).map(function(w){ return '<span style="white-space:nowrap">' + esc(w) + '</span>'; }).join(' ') : esc(x.sub)) + '</div>' : '') + (x.locked ? '<div class="small" style="color:#1B7A55">✓ ยืนยันแล้ว</div>' : '') + '</td>' +
             cols.map(function(c){ var val = v[c.k]; return '<td class="c"><input class="pt-in" inputmode="decimal" aria-label="' + esc(x.code + ' ' + c.label + ' ' + (c.sub || '')) + '" data-k="' + c.k + '" value="' + esc(val === undefined || val === null ? '' : val) + '"' + dis + '></td>'; }).join('') +
             '<td class="c"><input type="checkbox" class="pt-ab" aria-label="' + esc(x.code) + ' ขาดแข่ง"' + (v.absent ? ' checked' : '') + dis + '></td><td class="c pt-sum">' + (x.total === null || x.total === undefined ? '' : esc(x.total)) + '</td></tr>';
         }).join('') + '</tbody></table></div>';
@@ -635,6 +647,16 @@
   table.mx tr.zero .sch{color:var(--muted)}
   table.mx tbody tr:hover td{background:var(--row-sel)}
   @media (max-width:640px){table.mx .sch{min-width:120px;max-width:130px;font-size:12px;padding:5px 6px}}
+  /* รอบ 11: นับถอยหลังปิดรับสมัคร ตัวใหญ่ */
+  .cdown{padding:16px 20px;text-align:center}
+  .cd-t{font-family:'Mitr',sans-serif;font-weight:600;font-size:18px;margin-bottom:8px}
+  .cd-row{display:flex;justify-content:center;align-items:flex-start;gap:8px;flex-wrap:nowrap}
+  .cd-u{min-width:76px;border:2.5px solid var(--ink);border-radius:16px;background:var(--mint);box-shadow:0 4px 0 var(--ink);padding:6px 8px 4px}
+  .cd-u b{display:block;font-family:'Mitr',sans-serif;font-weight:600;font-size:46px;line-height:1.1;font-variant-numeric:tabular-nums}
+  .cd-u span{font-size:14px;color:var(--muted2)}
+  .cd-sep{font-family:'Mitr',sans-serif;font-size:40px;line-height:64px;font-weight:600}
+  .cdown.soon .cd-u{background:var(--amber)} .cdown.done .cd-u{background:var(--chip)}
+  @media (max-width:520px){.cd-u{min-width:62px;padding:5px 4px 3px;border-radius:12px}.cd-u b{font-size:32px}.cd-sep{font-size:26px;line-height:48px}.cd-row{gap:4px}.cd-u span{font-size:12px}}
 </style>
 </head>
 <body>
@@ -643,12 +665,17 @@
     <div class="row"><div class="logo" id="logo"></div><div><div class="muted small" id="sub">รวมลิงก์ระบบแข่งขัน</div><h1 style="font-size:26px" id="title">เปิดบ้านวิชาการ มจร วิทยาเขตเชียงใหม่ ๒๕๖๙ ครั้งที่ ๓</h1></div></div>
     <div class="row" id="status"></div>
   </header>
+  <section class="card cdown" id="cdBox" hidden aria-live="off">
+    <div class="cd-t" id="cdT">ปิดรับสมัครในอีก</div>
+    <div class="cd-row" id="cdRow"></div>
+    <div class="small muted" id="cdS" style="margin-top:12px"></div>
+  </section>
 
   <div class="part"><h2>สำหรับโรงเรียนและผู้เข้าร่วม</h2></div>
   <section class="hub" id="hub"></section>
 
   <section class="card stack" id="certBox" aria-labelledby="certT">
-    <div><h2 style="font-size:20px" id="certT">🎖️ ดาวน์โหลดเกียรติบัตร</h2><div class="small muted" id="certSub">พิมพ์ชื่อบางส่วน ชื่อโรงเรียน หรือชื่อรายการ อย่างน้อย 2 ตัวอักษร เช่น "กุล" ไม่ต้องพิมพ์คำนำหน้า</div></div>
+    <div><h2 style="font-size:20px;display:flex;align-items:center;gap:8px" id="certT"><span id="certIc"></span>ดาวน์โหลดเกียรติบัตร</h2><div class="small muted" id="certSub">พิมพ์ชื่อบางส่วน ชื่อโรงเรียน หรือชื่อรายการ อย่างน้อย 2 ตัวอักษร เช่น "กุล" ไม่ต้องพิมพ์คำนำหน้า</div></div>
     <div class="cq"><input id="certQ" type="search" placeholder="ค้นหาชื่อ…" aria-label="ค้นหาเกียรติบัตร" autocomplete="off"></div>
     <div class="cres" id="certRes" aria-live="polite"></div>
   </section>
@@ -692,6 +719,8 @@
   </div>
 </main>
 <script>
+  var CERT_IC = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" style="display:block"><path d="M7 2h4l2 5-3 2zM17 2h-4l-2 5 3 2z" fill="#E4572E" stroke="#0F1E3A" stroke-width="1.4" stroke-linejoin="round"/><circle cx="12" cy="15" r="6.2" fill="#F2C14E" stroke="#0F1E3A" stroke-width="1.6"/><path d="M12 11.6l1 2.1 2.3.3-1.7 1.6.4 2.3-2-1.1-2 1.1.4-2.3-1.7-1.6 2.3-.3z" fill="#fff" stroke="#0F1E3A" stroke-width=".9" stroke-linejoin="round"/></svg>';
+  try { document.getElementById('certIc').innerHTML = CERT_IC; } catch(e){}
   var APP_URL = APP.front();
   var ADMIN = [];
   $('logo').innerHTML = FLASK;
@@ -700,7 +729,7 @@
     { key:'', ic:'✍️', bg:'var(--mint)', title:'สมัครแข่งขัน', who:'โรงเรียน · เลือกชื่อโรงเรียน + รหัสผ่าน', share:true },
     { key:'board', ic:'🏆', bg:'var(--gold)', title:'จอแสดงผล (ทีวี)', who:'ผลการแข่งขันสด · ไม่ต้องเข้าสู่ระบบ', share:true },
     { url:'', rules:true, ic:'📘', bg:'var(--indigo)', title:'กติกาการแข่งขัน', who:'ทุกรายการ · ทุกคนเปิดได้', share:true },
-    { cert:true, ic:'🎖️', bg:'var(--pink,#FFB3C7)', title:'ดาวน์โหลดเกียรติบัตร', who:'ค้นหาชื่อแล้วดาวน์โหลด PDF ได้เอง' },
+    { cert:true, ic:CERT_IC, bg:'var(--pink,#FFB3C7)', title:'ดาวน์โหลดเกียรติบัตร', who:'ค้นหาชื่อแล้วดาวน์โหลด PDF ได้เอง' },
     { key:'admin', adm:true, ic:'🧭', bg:'var(--cyan)', title:'ศูนย์ควบคุมการแข่งขัน', who:'กรรมการกลาง · อีเมล + PIN' },
     { key:'announce', adm:true, ic:'📣', bg:'var(--amber)', title:'คิวประกาศผล', who:'ผู้ประกาศ · อีเมล + PIN' }
   ];
@@ -845,7 +874,33 @@
     chips.push('<span class="chip b ' + (i.open ? 'st-ok' : '') + '">' + (i.open ? (i.closeDate ? 'สมัครได้ตั้งแต่วันนี้ ถึง ' + esc(thDate(i.closeDate)) : 'เปิดรับสมัคร') : 'ปิดรับสมัคร') + '</span>');
     if (i.eventDate) chips.push('<span class="chip b" style="background:var(--indigo)">วันแข่ง ' + esc(thDate(i.eventDate)) + '</span>');
     $('status').innerHTML = chips.join('');
+    startCountdown();
   }).catch(function(){});
+
+  /* รอบ 11: นาฬิกานับถอยหลังตัวใหญ่ (เวลาปิดรับสมัครจากระบบ) */
+  var CD_T = null;
+  function cdEnd(){
+    if(!PI || !PI.open) return null;
+    if(PI.closeAtMs) return new Date(PI.closeAtMs);
+    var m = /^(\d+)\/(\d+)\/(\d+)$/.exec(PI.closeDate || ''); return m ? new Date(+m[3], +m[2] - 1, +m[1], 23, 59, 59) : null;
+  }
+  function startCountdown(){
+    var end = cdEnd(), box = $('cdBox');
+    if(!end){ box.hidden = true; return; }
+    var tm = /\s(\d{1,2}:\d{2})$/.exec(PI.closeAtText || '');
+    $('cdS').textContent = 'ปิดรับสมัคร ' + thDate(PI.closeDate) + ' เวลา ' + (tm ? tm[1] : '24:00') + ' น.';
+    box.hidden = false;
+    var p2 = function(n){ return (n < 10 ? '0' : '') + n; };
+    var unit = function(v, t){ return '<div class="cd-u"><b>' + v + '</b><span>' + t + '</span></div>'; };
+    var tick = function(){
+      var ms = end - new Date();
+      if(ms <= 0){ box.className = 'card cdown done'; $('cdT').textContent = 'ปิดรับสมัครแล้ว'; $('cdRow').innerHTML = ''; clearInterval(CD_T); return; }
+      var s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), sec = s % 60;
+      box.className = 'card cdown' + (ms < 864e5 ? ' soon' : '');
+      $('cdRow').innerHTML = unit(d, 'วัน') + '<div class="cd-sep">:</div>' + unit(p2(h), 'ชั่วโมง') + '<div class="cd-sep">:</div>' + unit(p2(m), 'นาที') + '<div class="cd-sep">:</div>' + unit(p2(sec), 'วินาที');
+    };
+    clearInterval(CD_T); tick(); CD_T = setInterval(tick, 1000);
+  }
 
   function loadStats(){
     var b = $('dashR'); b.disabled = true;
