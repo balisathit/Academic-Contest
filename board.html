@@ -618,7 +618,11 @@
   function poll(){
     api('getBoard').then(function(b){ B = b; $('title').textContent = b.info.name; $('sub').textContent = 'ผลการแข่งขัน · ประกาศแล้ว ' + b.published.length + ' จาก ' + b.total + ' รายการ'; side(); pick(); }).catch(function(){});
   }
-  setInterval(poll, 12000); poll();
+  // รอบ 18: ลิงก์จอทีวี (&tv=1) ดึงทุก 12 วิ · ลิงก์ทั่วไป (มือถือ) ดึงทุก 30–45 วิ สุ่มไม่ให้ชนกัน (ลดภาระ ให้โควตาเหลือสำหรับกรรมการ)
+  var TV = (function(){ try { var q = APP.params(); return q.tv === '1' || q.tv === 'true'; } catch(e){ return false; } })(), lastPoll = 0;
+  function poll2(){ if (TV || !document.hidden) { lastPoll = Date.now(); poll(); } setTimeout(poll2, TV ? 12000 : 30000 + Math.floor(Math.random() * 15000)); }
+  if (TV) poll2(); else setTimeout(poll2, Math.floor(Math.random() * 3000));
+  document.addEventListener('visibilitychange', function(){ if (!document.hidden && Date.now() - lastPoll > 30000) { lastPoll = Date.now(); poll(); } });
 
   function pick(){
     var p = null;
